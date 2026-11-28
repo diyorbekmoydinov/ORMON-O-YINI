@@ -1,0 +1,483 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a09d116bcd5a104b96d9bc60a144635, type: 3}
+  m_Name: IslandAssetRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::IslandAssetRegistry
+  entries:
+  - path: Assets/Vefects/Free Fire VFX URP/Particles/VFX_Fire_01_Medium_Smoke.prefab
+    asset: {fileID: 8295591563862043295, guid: e01f2e62cf41a3449be2dade3b2c2d79, type: 3}
+  - path: Assets/Vefects/Free Fire VFX URP/Particles/VFX_Fire_01_Medium.prefab
+    asset: {fileID: 8295591563862043295, guid: 98c5ce036f68d8941922e7541fb70887, type: 3}
+  - path: Assets/Vefects/Free Fire VFX URP/Particles/VFX_Fire_01_Small_Smoke.prefab
+    asset: {fileID: 1781949194303238870, guid: e92a0207ed6f749459a3646c2aaf3cd9, type: 3}
+  - path: Assets/Vefects/Free Fire VFX URP/Audio/SFX_FireMedium_L.wav
+    asset: {fileID: 8300000, guid: af0e33a1b1f847f4f80e106592282d96, type: 3}
+  - path: Assets/Vefects/Free Fire VFX URP/Audio/SFX_FireSmall_L.wav
+    asset: {fileID: 8300000, guid: 94bc8546fe222904c9fd6e0438c1b6fc, type: 3}
+  - path: Assets/ForestVision/Materials/Barks/Textures/Barks_1.png
+    asset: {fileID: 2800000, guid: 88905904a57212c438ca1835b9c2ff83, type: 3}
+  - path: Assets/Audio/Real_CookSizzle.wav
+    asset: {fileID: 8300000, guid: 202d0dc6cbb534446ba42feeabd0afed, type: 3}
+  - path: Assets/ForestVision/Materials/Barks/Textures/Barks_1_Normal.png
+    asset: {fileID: 2800000, guid: ed857aaf96d80f242b37b055e2eaf8e9, type: 3}
+  - path: Assets/Audio/HitSound.wav
+    asset: {fileID: 8300000, guid: 5aee9fafcf65b30439b5cfabe14d429b, type: 3}
+  - path: Assets/Audio/Real_WoodChop.ogg
+    asset: {fileID: 8300000, guid: 56efc12e002b6c740a8c55d74593ce19, type: 3}
+  - path: Assets/Audio/WoodChop.wav
+    asset: {fileID: 8300000, guid: 0492f9d7c625601488b4dfb171636919, type: 3}
+  - path: Assets/Audio/Real_TreeFall.ogg
+    asset: {fileID: 8300000, guid: 6196b8e9fbff8a24eb2265f2312d451b, type: 3}
+  - path: Assets/Audio/TreeFall.wav
+    asset: {fileID: 8300000, guid: 4b836d342e4e4c74b8511176674cecf8, type: 3}
+  - path: Assets/Audio/Real_TreeCrash.ogg
+    asset: {fileID: 8300000, guid: 2cda858fa78a5d344a3f042647c3d9ae, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/wood1/wood1_BaseColor.png
+    asset: {fileID: 2800000, guid: d3039a56a76f98149868ccee6c267319, type: 3}
+  - path: Assets/Models/character.fbx
+    asset: {fileID: 919132149155446097, guid: b2d6415644e3eb645b5a47729ef5426d, type: 3}
+  - path: Assets/Animations/PlayerAnimator.controller
+    asset: {fileID: 9100000, guid: fa7f0a5be844bf34e8f990097cae0c42, type: 2}
+  - path: Assets/Models/character_Textures/Knight_Player_URP.mat
+    asset: {fileID: 2100000, guid: 81a95e74c8b248a48ef53d26279f18a5, type: 2}
+  - path: Assets/Medieval_house_lite/Textures/rock2/rock2_BaseColor.png
+    asset: {fileID: 2800000, guid: 0db3a73710ae0b44abb94c7c120fb37c, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/rock2/rock2_Normal.png
+    asset: {fileID: 2800000, guid: a9e651d9da088eb46b8085d4b1992962, type: 3}
+  - path: Assets/Textures/Fire/Spark_Particle.png
+    asset: {fileID: 2800000, guid: acfcab15698449c489ecaa8ed1681549, type: 3}
+  - path: Assets/Audio/Real_EatFish.ogg
+    asset: {fileID: 8300000, guid: 8f398c6af5abecb44aad12e1d12733b5, type: 3}
+  - path: Assets/Audio/LandSound.wav
+    asset: {fileID: 8300000, guid: 531b84c3b9c9b3d47a121161f1766b38, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/firewood/firewood_BaseColor.png
+    asset: {fileID: 2800000, guid: 6adb82e36794c794c963c09e13ec3d48, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/firewood/firewood_Normal.png
+    asset: {fileID: 2800000, guid: 895eb9ea163153042bb6cdebd898590d, type: 3}
+  - path: Assets/Vefects/Free Fire VFX URP/Particles/VFX_Fire_01_Small.prefab
+    asset: {fileID: 1781949194303238870, guid: 4e35892e4c5444340a0e2189311808e5, type: 3}
+  - path: Assets/Textures/Fire/Smoke_Particle.png
+    asset: {fileID: 2800000, guid: a89f3a4cf5a6f9d4aa9e02e3c54d38f2, type: 3}
+  - path: Assets/Audio/Real_Pickup.ogg
+    asset: {fileID: 8300000, guid: 4f2e6a1d323e5bc4ca156d565b23f73a, type: 3}
+  - path: Assets/prefab/Ready_Zombie_BookHead.prefab
+    asset: {fileID: 7310470777437155180, guid: bad4b4f67732cc148ac44cebe93f81b5, type: 3}
+  - path: Assets/BookHeadMonster/URP/Prefabs/BookHeadMonster.prefab
+    asset: {fileID: 5920411963161737363, guid: 13c307c1fbd2039448b5404174b0d8b5, type: 3}
+  - path: Assets/Audio/HermitVoice_Wake.wav
+    asset: {fileID: 8300000, guid: f49de88cf1111d644bbe152975a9aa72, type: 3}
+  - path: Assets/Audio/HermitVoice_Advice1.wav
+    asset: {fileID: 8300000, guid: 386a26f30ad11cf42ab05c96e6ca58af, type: 3}
+  - path: Assets/Audio/HermitVoice_Advice2.wav
+    asset: {fileID: 8300000, guid: 836ee2a44416164488a16e4daaa8d7fb, type: 3}
+  - path: Assets/Audio/HermitVoice_NightWarning.wav
+    asset: {fileID: 8300000, guid: 502e92a7768eb20438a7f8a5921ad3dd, type: 3}
+  - path: Assets/Audio/HermitVoice_Hello.wav
+    asset: {fileID: 8300000, guid: 0ef8877abfaf948458368063ee4db266, type: 3}
+  - path: Assets/Audio/Real_CoinTrade.wav
+    asset: {fileID: 8300000, guid: de37d05b725111e4c9720c5b65a66373, type: 3}
+  - path: Assets/RSG_DogsPack/HDRP/Prefabs/P_GermanShepherd.prefab
+    asset: {fileID: 4248197375101405997, guid: 2658abc5fee3a7548a90543920743983, type: 3}
+  - path: Assets/RSG_DogsPack/HDRP/Animations/AC_Dogs_Type_01.controller
+    asset: {fileID: 9100000, guid: 6a4eff0454e024842ac47cbaa97ab501, type: 2}
+  - path: Assets/RSG_DogsPack/HDRP/Models/SK_GermanShepherd_01.fbx
+    asset: {fileID: 919132149155446097, guid: a6149f04780115a48b6bad836a1fe25b, type: 3}
+  - path: Assets/Audio/Real_Dog_Bark_Friendly.wav
+    asset: {fileID: 8300000, guid: 71c9fa82caafd3540aaef7157e0c0c11, type: 3}
+  - path: Assets/Audio/Dog_Bark_Friendly.wav
+    asset: {fileID: 8300000, guid: 20e4eac5ae8b1ca4e8e53148fe8c391b, type: 3}
+  - path: Assets/Audio/Real_Dog_Bark_Alert.wav
+    asset: {fileID: 8300000, guid: 2e5ec8a3167ad0d4ba7f36442993af7a, type: 3}
+  - path: Assets/Audio/Dog_Bark_Alert.wav
+    asset: {fileID: 8300000, guid: 7009414f92c783d49abfa2aafeec64de, type: 3}
+  - path: Assets/Audio/Dog_Pant_Happy.wav
+    asset: {fileID: 8300000, guid: bb31ba533760a7b4994148c672ba8152, type: 3}
+  - path: Assets/Audio/Dog_Whine_Pet.wav
+    asset: {fileID: 8300000, guid: 81e3cab2e21c03645a3c4bab9b2c1670, type: 3}
+  - path: Assets/Audio/Real_Thunder.ogg
+    asset: {fileID: 8300000, guid: 56328cd00ace6b74ab5f935f7df4ff0a, type: 3}
+  - path: Assets/Audio/ThunderRumble.wav
+    asset: {fileID: 8300000, guid: fdbd85aed7aec0042ab1144af65cae14, type: 3}
+  - path: Assets/Audio/RealZombie_Roar.wav
+    asset: {fileID: 8300000, guid: 323c56a24d436fa4790da39a696827a4, type: 3}
+  - path: Assets/Audio/RealZombie_Attack.wav
+    asset: {fileID: 8300000, guid: 5140fa626a7eeb442a3fa20e9e0df9d0, type: 3}
+  - path: Assets/Audio/HeadshotImpact.wav
+    asset: {fileID: 8300000, guid: 5a73a9ceaadd4214cbcc3718ecfe812a, type: 3}
+  - path: Assets/Audio/RealZombie_Death.wav
+    asset: {fileID: 8300000, guid: 587f5ab3fb0a5d1498259794736e89fc, type: 3}
+  - path: Assets/Zombie/Prefabs/Zombie1.prefab
+    asset: {fileID: 4493914613880827488, guid: 6dc4cf4496348884d8ee27743ae38562, type: 3}
+  - path: Assets/BookHeadMonster/URP/Prefabs/BookHeadMonster_withBlood.prefab
+    asset: {fileID: 8702534868499336141, guid: 2459a6af98a1eae4ebc79b1ffd638762, type: 3}
+  - path: Assets/Audio/Real_ChestOpen.ogg
+    asset: {fileID: 8300000, guid: 71963ca77c7acff43b92ab92ba2a9a23, type: 3}
+  - path: Assets/Audio/Real_WoodBuild.ogg
+    asset: {fileID: 8300000, guid: e1e89eec2e152ce47bbc468b244527f5, type: 3}
+  - path: Assets/Nokobot/ColonialShip/02_Prefabs/Extra Items/Treasure_Chest.prefab
+    asset: {fileID: 1671758998919492, guid: 82fc0e4611497ae46a3f38db39d20eec, type: 3}
+  - path: Assets/Materials/WoodCrateMat.mat
+    asset: {fileID: 2100000, guid: 309cfb4902694d74aa1652a07ecb2146, type: 2}
+  - path: Assets/Medieval_house_lite/Textures/doors/doors_BaseColor.png
+    asset: {fileID: 2800000, guid: 87748750fc4dc144481eddd4183b163a, type: 3}
+  - path: Assets/Audio/Real_WindLoop.ogg
+    asset: {fileID: 8300000, guid: db07e13649941ba44a3f81b567e433c6, type: 3}
+  - path: Assets/Audio/Real_ParachuteOpen.wav
+    asset: {fileID: 8300000, guid: e6d377baf76cf4443b18f7608cb2f970, type: 3}
+  - path: Assets/Audio/JumpSound.wav
+    asset: {fileID: 8300000, guid: c35ee15c6703180438907de04bf6f486, type: 3}
+  - path: Assets/Audio/Real_QuestComplete.wav
+    asset: {fileID: 8300000, guid: 80dd09850ec1f124094abb96a5cc2819, type: 3}
+  - path: Assets/Audio/Real_ShipFoghorn.ogg
+    asset: {fileID: 8300000, guid: a6faceb8a12171a4bb4c5ba19f05f982, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/wood1/wood1_Normal.png
+    asset: {fileID: 2800000, guid: fe8175980542b6343b7e5e5af7d1cac5, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/metals/metals_BaseColor.png
+    asset: {fileID: 2800000, guid: d233af6ab0521e84b987ec7c0fcc0da4, type: 3}
+  - path: Assets/Medieval_house_lite/Textures/metals/metals_Normal.png
+    asset: {fileID: 2800000, guid: cbc64ade629d6fa4cb6839d882ad0e35, type: 3}
+  - path: Assets/Nokobot/ColonialShip/05_Textures/Boxes+TreasureBoxes.png
+    asset: {fileID: 2800000, guid: 2995827a8d533d84eac04fae70b0a3ba, type: 3}
+  - path: Assets/Models/Biskupin_Tower/color_palette.png
+    asset: {fileID: 2800000, guid: f6e01ee33273dfb458e0771ceebb0c0a, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Rock_1.prefab
+    asset: {fileID: 4235252586906812243, guid: 0ba1ed4ec0274ad4bae79256e33a0bd7, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Rock_2.prefab
+    asset: {fileID: 722271560981308893, guid: c7e906c5e42358f4095cae304033f1be, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Rock_3.prefab
+    asset: {fileID: 493218119555314800, guid: eb1a660381e11974f96283db94a186ec, type: 3}
+  - path: Assets/ForestVision/Optimized/Rock_single.prefab
+    asset: {fileID: 7224974472390499501, guid: b7154cc09e540fb429cef54ae6fe936b, type: 3}
+  - path: Assets/ForestVision/Optimized/Rock_group.prefab
+    asset: {fileID: 8590793209329517752, guid: f5a3244ad68e82f4baff5756beee9462, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Pine Tree.prefab
+    asset: {fileID: 6990964260844754425, guid: 467938fdadc7f0946a4cc58ebb98757a, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Oak_Tree.prefab
+    asset: {fileID: 7573243248953728172, guid: 4ed38895141ae804da5a4bd9f0793204, type: 3}
+  - path: Assets/Nokobot/ColonialShip/02_Prefabs/Colonial Ship.prefab
+    asset: {fileID: 1205614443198496, guid: f855683b127eede4c9d170be2672ae27, type: 3}
+  - path: Assets/Nokobot/ColonialShip/02_Prefabs/Extra Items/Barrel_Rum.prefab
+    asset: {fileID: 1038267614733228, guid: 63e4878c4f0d22043a7384ef54ec78ff, type: 3}
+  - path: Assets/Nokobot/ColonialShip/02_Prefabs/Extra Items/Barrel_Simple.prefab
+    asset: {fileID: 1791234208769792, guid: 9ca5b8fd2fa2eb347a3f7730cb9669ec, type: 3}
+  - path: Assets/Medieval_house_lite/Prefabs/medieval_house_lite_v2.prefab
+    asset: {fileID: 902178734795641997, guid: 43b04f6daed982a4e8f12e6d462c0d6b, type: 3}
+  - path: Assets/Medieval_house_lite/Prefabs/modular elements/lamppost.prefab
+    asset: {fileID: 1922924161410583447, guid: 558d20a34db184a439adb1d5d456c03f, type: 3}
+  - path: Assets/UNDERPOLY - Free Hot-Air Balloons/Models/Prefabs/V1_HotAirBalloon_1.prefab
+    asset: {fileID: 5534612148462883475, guid: 3e69eb46379c673428b72c2c490237a1, type: 3}
+  - path: Assets/Models/Biskupin_Tower/Biskupin_Tower.fbx
+    asset: {fileID: 919132149155446097, guid: a438209d647b01045a0395927be37cd1, type: 3}
+  - path: Assets/Models/Ch39_Textures/Ch39_1001_Diffuse.png
+    asset: {fileID: 2800000, guid: 7a18b932de4581c4ca00112233445566, type: 3}
+  - path: Assets/Models/Ch39_Textures/Ch39_1001_Normal.png
+    asset: {fileID: 2800000, guid: 7a18b932de4581c4ca00112233445577, type: 3}
+  - path: Assets/Models/Ch39_Hermit.fbx
+    asset: {fileID: 919132149155446097, guid: 81d2eb4bea5ffd448a63e0dd5bd3faec, type: 3}
+  - path: Assets/Models/Breathing_Idle.fbx
+    asset: {fileID: 919132149155446097, guid: 33455dc2689e41e1a5874351050cf448, type: 3}
+  - path: Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_3.mat
+    asset: {fileID: 2100000, guid: 899294a8fdede5440b0a3c9a3f4b8c8d, type: 2}
+  - path: Assets/Survivalist/Prefab/URP.prefab
+    asset: {fileID: 1748877441677006556, guid: 64c6f49a3779eb14ba1e01898abc0280, type: 3}
+  - path: Assets/Models/FantasyHouse/model/LOD0_fantasy_house.fbx
+    asset: {fileID: 919132149155446097, guid: 9f36a8e88c71cdf4781f36bea78d61c0, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Prefabs/axes.prefab
+    asset: {fileID: 3931769277633403090, guid: 4a1475d25fdeac845857a7fb89875ebb, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Models/axes.FBX
+    asset: {fileID: 919132149155446097, guid: eeed13e5d91eb7f4896f6a9680452a05, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Textures/wood_Color.png
+    asset: {fileID: 2800000, guid: 46a645dc07b09a94baf06189b0925f07, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Textures/wood_Bump.png
+    asset: {fileID: 2800000, guid: 3d88819d62b9cce4f9068ac0a133fa40, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Textures/axes_Color.png
+    asset: {fileID: 2800000, guid: 86d574a9c496a4d4b9576e29310ad050, type: 3}
+  - path: Assets/Michal Sekela/Axes prop/Textures/axes_bump.png
+    asset: {fileID: 2800000, guid: 57ecac1e4b604984386e39dc383346ab, type: 3}
+  - path: Assets/UNDERPOLY - Free Hot-Air Balloons/Models/Prefabs/V1_HotAirBalloon_0.prefab
+    asset: {fileID: 5534612148462883475, guid: 30a71a9bd3d475e4e888ec6b17c6c558, type: 3}
+  - path: Assets/UNDERPOLY - Free Hot-Air Balloons/Models/Prefabs/V1_HotAirBalloon_2.prefab
+    asset: {fileID: 5534612148462883475, guid: 6ff58cf323e5baf459b7572390ba820c, type: 3}
+  - path: Assets/Audio/RealZombie_Hurt.wav
+    asset: {fileID: 8300000, guid: e0c174478a8a3a5469696ee79b131e05, type: 3}
+  - path: Assets/Zombie/Animations/Zombie.controller
+    asset: {fileID: 9100000, guid: 2ef8e6599b7f9934e8ff0d64c5325a1f, type: 2}
+  - path: Assets/BookHeadMonster/URP/Meshes/BookHeadMonster.fbx
+    asset: {fileID: 919132149155446097, guid: 939dd2b1b2633e840b9645b503fa3457, type: 3}
+  - path: Assets/Zombie/FBXs/Zombie1.FBX
+    asset: {fileID: -927199367670048503, guid: 8f7380da49034cd488ddff94b1ac35d1, type: 3}
+  - path: Assets/Audio/Real_Island_MenuMusic.mp3
+    asset: {fileID: 8300000, guid: 41988185e28703741828b14c6fb8363b, type: 3}
+  - path: Assets/Audio/Real_Island_DayMusic.mp3
+    asset: {fileID: 8300000, guid: 54fcb5f8dbe81ed4684eb04259b4286b, type: 3}
+  - path: Assets/Audio/Real_Island_NightMusic.mp3
+    asset: {fileID: 8300000, guid: e33f200b1d90d994d88db7c58060e4e6, type: 3}
+  - path: Assets/Audio/Real_PaperRustle.ogg
+    asset: {fileID: 8300000, guid: 3c47531bb94c68746ad439d564ef0588, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_ForestTree_1.prefab
+    asset: {fileID: 8679204620198897412, guid: cf58b6b45bab3b4459a1e0618d9b6a93, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_ForestTree_2.prefab
+    asset: {fileID: 3742295421318035949, guid: 27d2d2eb550ae8b418cf20e348afb4df, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_ForestTree_3.prefab
+    asset: {fileID: 308849568338629441, guid: 654ca991011648f43a8e12d61baec5d8, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Oaky.prefab
+    asset: {fileID: 7332003027066327749, guid: 32ca7bf53dad1b24983148ede53e5bf1, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_TallJungle.prefab
+    asset: {fileID: 5490580717167451930, guid: 0771ebdbaf5bfb74a9b3bf7f6bfe45b7, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Pine_Tree.prefab
+    asset: {fileID: 4940416881598373430, guid: d4339761408bedc4cbf956c2b90d4f7e, type: 3}
+  - path: Assets/ForestVision/Optimized/ForestBush.prefab
+    asset: {fileID: 7024665781356000436, guid: 79646a23955b6d74d9885032c7958a1c, type: 3}
+  - path: Assets/ForestVision/Optimized/Valley Fern Tree.prefab
+    asset: {fileID: 3950584490387061823, guid: c809ad82a8748d44e8de2d860d98199b, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Flowers1.prefab
+    asset: {fileID: 3957047937389102835, guid: d5ba6a9d1ed5b414a90a61a28de824d5, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab
+    asset: {fileID: 146507297696234675, guid: c86f5053d3063f840a8fa9e75eeb5359, type: 3}
+  - path: Assets/Audio/Real_RiverFlow.ogg
+    asset: {fileID: 8300000, guid: 4c95b65b3537bac41b14d487499493f9, type: 3}
+  - path: Assets/Audio/RiverFlow.wav
+    asset: {fileID: 8300000, guid: 00f35818f2c7b244a9df9456d49ae8d2, type: 3}
+  - path: Assets/Audio/Real_DrinkWater.wav
+    asset: {fileID: 8300000, guid: cd4dd2f345a42a8419e035741ad42c48, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/MODELS/Rock_1.fbx
+    asset: {fileID: 919132149155446097, guid: 5c1b1f3cb75bed84ba1e0a5bbd84bdf9, type: 3}
+  - path: Assets/Zombie/Prefabs/Zombie2.prefab
+    asset: {fileID: 1998371697940912222, guid: d58be77cba3adf54cb14b15052b86514, type: 3}
+  - path: Assets/Zombie/Prefabs/Zombie3.prefab
+    asset: {fileID: 4803014352389650695, guid: 06cb2b131fe009c47a523671a8fa9ed8, type: 3}
+  - path: Assets/Audio/Footstep_Water_1.wav
+    asset: {fileID: 8300000, guid: 23594b8e0d4402f4981b86a2b9d277b3, type: 3}
+  - path: Assets/Audio/Heartbeat.wav
+    asset: {fileID: 8300000, guid: 1e22e5060b6d6d54481d02cedb7e95b2, type: 3}
+  - path: Assets/Audio/Real_HeartbeatFast.wav
+    asset: {fileID: 8300000, guid: 7c763b643d29b044b8ce2e40e5778726, type: 3}
+  - path: Assets/Audio/Real_Step_Water_1.ogg
+    asset: {fileID: 8300000, guid: bcbe95532cb0892459b613cea11b0c94, type: 3}
+  - path: Assets/ZNS3D/PLANE_TREE/PREFABS/Plane_Tree.prefab
+    asset: {fileID: 378839244619151110, guid: 126a584179c73f446adc1f4adb038bb5, type: 3}
+  - path: Assets/Audio/Real_SpearThrow.wav
+    asset: {fileID: 8300000, guid: 6a094bba62b9b874ca258f57cdb9164e, type: 3}
+  - path: Assets/Audio/SpearThrow.wav
+    asset: {fileID: 8300000, guid: cf1e5e5ad1a7b29469afb14d1012e734, type: 3}
+  - path: Assets/Models/SurvivalSpear/Spear.fbx
+    asset: {fileID: 919132149155446097, guid: 7ac5c7a68f2a1174bb98b05e6bffa11f, type: 3}
+  - path: Assets/Audio/Real_RainLoop.mp3
+    asset: {fileID: 8300000, guid: 816f07846c5f7bb4f8aa17480cf4a9e0, type: 3}
+  - path: Assets/Audio/Real_HeavyRainLoop.mp3
+    asset: {fileID: 8300000, guid: 899acccd6dc38fc41b488acbf39170db, type: 3}
+  - path: Assets/Audio/Real_RainIndoorLoop.mp3
+    asset: {fileID: 8300000, guid: a79c696709b559544a2954ba069818fb, type: 3}
+  - path: Assets/Audio/Real_BoarGrunt.ogg
+    asset: {fileID: 8300000, guid: 10c1dfefa988e4146b9105e8047511f4, type: 3}
+  - path: Assets/Audio/Real_DeerCall.ogg
+    asset: {fileID: 8300000, guid: f7bcfc77b89a23f49bba8e19dc5ebffe, type: 3}
+  - path: Assets/Audio/Real_DeerHurt.ogg
+    asset: {fileID: 8300000, guid: 03e9964e9f819b04fa67d773491643fe, type: 3}
+  - path: Assets/Wild Boar/Animals/Wild_Boar/Animations/Wild_Boar.controller
+    asset: {fileID: 9100000, guid: 0431726217c051da9c3a1110263aa827, type: 2}
+  - path: Assets/Models/Deer/deer.fbx
+    asset: {fileID: 919132149155446097, guid: efa9e2b222ea2fb498e5e42493b4cfc7, type: 3}
+  - path: Assets/Models/Deer/Deer.controller
+    asset: {fileID: 9100000, guid: a1e3d96b84165304b883212f423d8f38, type: 2}
+  - path: Assets/Models/Deer/Deer_URP.mat
+    asset: {fileID: 2100000, guid: 86ef1dcad96dde14092edd8018def43c, type: 2}
+  - path: Assets/Models/Deer/deer.png
+    asset: {fileID: 2800000, guid: 0e397896609b90c4fa692b053bcd1f73, type: 3}
+  - path: Assets/Wild Boar/Prefabs/URP/HD/Wild_Boar.prefab
+    asset: {fileID: 6904578251943543912, guid: 055ca77d404a5958964b926c864a1dce, type: 3}
+  - path: Assets/Audio/Real_ForestAmbience.mp3
+    asset: {fileID: 8300000, guid: 8a52b4c82ae1fb740b61637d4489922e, type: 3}
+  - path: Assets/Audio/Real_NightCrickets.mp3
+    asset: {fileID: 8300000, guid: e7432b2484246b24b809d97c0fd14caf, type: 3}
+  - path: Assets/Audio/OceanAmbience.wav
+    asset: {fileID: 8300000, guid: c31b7d7c9c9eb99459aa92e5dd3d6cad, type: 3}
+  - path: Assets/Models/Shark/Shark_1.obj
+    asset: {fileID: 919132149155446097, guid: 6c533e0952140b942b6b6263c3335381, type: 3}
+  - path: Assets/Audio/Real_Step_Wood_1.ogg
+    asset: {fileID: 8300000, guid: a7eb75a4326502b47b72b0c1f743088d, type: 3}
+  - path: Assets/Audio/Footstep_Wood_1.wav
+    asset: {fileID: 8300000, guid: 0c37dfaf81efcaf4bb086ef48c5734ec, type: 3}
+  - path: Assets/Audio/Real_Step_Wood_2.ogg
+    asset: {fileID: 8300000, guid: d209a2ebef8dc4541a15c68ac03f577c, type: 3}
+  - path: Assets/Audio/Footstep_Wood_2.wav
+    asset: {fileID: 8300000, guid: 2d3eb8eec90422141a4f7869a1782929, type: 3}
+  - path: Assets/Audio/Real_Step_Wood_3.ogg
+    asset: {fileID: 8300000, guid: ec55ad3a2ea58134ca8d541c248d2895, type: 3}
+  - path: Assets/Audio/Footstep_Wood_3.wav
+    asset: {fileID: 8300000, guid: 78a022e8424685a4eb4ad415df419721, type: 3}
+  - path: Assets/Audio/Real_Step_Wood_4.ogg
+    asset: {fileID: 8300000, guid: c18c0f8d0720c33478129911bb795254, type: 3}
+  - path: Assets/Audio/Footstep_Wood_4.wav
+    asset: {fileID: 8300000, guid: 85664bae3cc914d409f063a4e88a356f, type: 3}
+  - path: Assets/Audio/Real_Step_Sand_1.ogg
+    asset: {fileID: 8300000, guid: db17a101d20ed3f468dece20e629f72d, type: 3}
+  - path: Assets/Audio/Footstep_Sand_1.wav
+    asset: {fileID: 8300000, guid: 170efdf7339928c43aadc3c2274fa1c6, type: 3}
+  - path: Assets/Audio/Real_Step_Sand_2.ogg
+    asset: {fileID: 8300000, guid: a6baa80cee9c8414fade6bb8585bda25, type: 3}
+  - path: Assets/Audio/Footstep_Sand_2.wav
+    asset: {fileID: 8300000, guid: f8c95b50257aeb1478be54afd4221c0c, type: 3}
+  - path: Assets/Audio/Real_Step_Sand_3.ogg
+    asset: {fileID: 8300000, guid: 0e236fac0c52ad24c8399e0574e93706, type: 3}
+  - path: Assets/Audio/Footstep_Sand_3.wav
+    asset: {fileID: 8300000, guid: 173f9e0d992e8aa46a8dbfe48a20fc27, type: 3}
+  - path: Assets/Audio/Real_Step_Sand_4.ogg
+    asset: {fileID: 8300000, guid: da6f8df5401c8b646aa799d98e4e62d2, type: 3}
+  - path: Assets/Audio/Footstep_Sand_4.wav
+    asset: {fileID: 8300000, guid: 98d9ecbd0c2a5104387e258a386bb784, type: 3}
+  - path: Assets/Audio/Real_Step_Grass_1.ogg
+    asset: {fileID: 8300000, guid: 89d887a40dd9d57458248383c5aa3148, type: 3}
+  - path: Assets/Audio/Footstep_Grass_1.wav
+    asset: {fileID: 8300000, guid: 816e25c23a2ba454c8ec91a9e2a55a92, type: 3}
+  - path: Assets/Audio/Real_Step_Grass_2.ogg
+    asset: {fileID: 8300000, guid: b0208cb32c9961948a2b374d8a8c7efe, type: 3}
+  - path: Assets/Audio/Footstep_Grass_2.wav
+    asset: {fileID: 8300000, guid: d8624c2c525986d49a764096abfa21f7, type: 3}
+  - path: Assets/Audio/Real_Step_Grass_3.ogg
+    asset: {fileID: 8300000, guid: 92a65b580fdb5f54da7d23bcb601833d, type: 3}
+  - path: Assets/Audio/Footstep_Grass_3.wav
+    asset: {fileID: 8300000, guid: 1f94b24d0406ec348abd30b4f4858b51, type: 3}
+  - path: Assets/Audio/Real_Step_Grass_4.ogg
+    asset: {fileID: 8300000, guid: b19a0a0bb5b81164283e257740662b6d, type: 3}
+  - path: Assets/Audio/Footstep_Grass_4.wav
+    asset: {fileID: 8300000, guid: 09a3808ceb5bf3d42bc2f6da58ae6cdd, type: 3}
+  - path: Assets/Audio/Real_Step_Stone_1.ogg
+    asset: {fileID: 8300000, guid: fc0203daead9ccb48b4cf5178615f92a, type: 3}
+  - path: Assets/Audio/Footstep_Stone_1.wav
+    asset: {fileID: 8300000, guid: 9de6552a1be609542bcc5b55b94e6ee1, type: 3}
+  - path: Assets/Audio/Real_Step_Stone_2.ogg
+    asset: {fileID: 8300000, guid: 7d1bb5d8004bd0840bb5afc3371b11ba, type: 3}
+  - path: Assets/Audio/Footstep_Stone_2.wav
+    asset: {fileID: 8300000, guid: 0897074d98ca0314d8f7ec87597bc211, type: 3}
+  - path: Assets/Audio/Real_Step_Stone_3.ogg
+    asset: {fileID: 8300000, guid: 94c2dcad795aea845a808e831a31e7e6, type: 3}
+  - path: Assets/Audio/Footstep_Stone_3.wav
+    asset: {fileID: 8300000, guid: 3a6ba752c742bbb4a9b8b5635e2b0eb0, type: 3}
+  - path: Assets/Audio/Real_Step_Stone_4.ogg
+    asset: {fileID: 8300000, guid: b2f5c878a0b6df842b3f537218f476b3, type: 3}
+  - path: Assets/Audio/Footstep_Stone_4.wav
+    asset: {fileID: 8300000, guid: 7bbdd16426787e2418003b0b0faad6fa, type: 3}
+  - path: Assets/Audio/Real_Step_Water_2.ogg
+    asset: {fileID: 8300000, guid: faa6b1892bd55b14f9b9cff7d44df9cb, type: 3}
+  - path: Assets/Audio/Footstep_Water_2.wav
+    asset: {fileID: 8300000, guid: 162da974b8993934e9f19fe3c2211edb, type: 3}
+  - path: Assets/Audio/Real_Step_Water_3.ogg
+    asset: {fileID: 8300000, guid: 3efe96bc45e757b41a8250c37f822f57, type: 3}
+  - path: Assets/Audio/Footstep_Water_3.wav
+    asset: {fileID: 8300000, guid: df9d1f183c5e2e7489487c0074fd55b7, type: 3}
+  - path: Assets/Audio/Real_HumanJump_1.wav
+    asset: {fileID: 8300000, guid: 3ec2e90fa29cfaa4ba82595ed6993a17, type: 3}
+  - path: Assets/Audio/Real_HumanJump_2.wav
+    asset: {fileID: 8300000, guid: 7996825b1ba7ac14582d82dce23808a6, type: 3}
+  - path: Assets/Audio/Real_SprintBreath.ogg
+    asset: {fileID: 8300000, guid: 430ac04e5ade1b441bef18d5ea24fd48, type: 3}
+  - path: Assets/Audio/Player_SprintBreath.wav
+    asset: {fileID: 8300000, guid: d6c5361ebb34fb64ba9b4ea109b0c5ec, type: 3}
+  - path: Assets/Audio/PlayerHitSound.wav
+    asset: {fileID: 8300000, guid: 310e717b93a8032459a2ddc338a27f91, type: 3}
+  - path: Assets/Audio/Real_OceanWaves.ogg
+    asset: {fileID: 8300000, guid: 50aafc0984786904bb35a8f08a64bb94, type: 3}
+  - path: Assets/Materials/OceanWater_URP.mat
+    asset: {fileID: 2100000, guid: 5a8e3290b21a4188bb027581b0a9914e, type: 2}
+  - path: Assets/Textures/Water/WaterNormals.tif
+    asset: {fileID: 2800000, guid: 074f5e6848de04823b7c06eefe431174, type: 3}
+  - path: Assets/Textures/Water/normalNoise.png
+    asset: {fileID: 2800000, guid: a3a4b6bb5de0e450a94cbc1dd9599aa0, type: 3}
+  - path: Assets/Textures/Water/WaterFoam.png
+    asset: {fileID: 2800000, guid: ca439406e806ecf44a9586510be9477d, type: 3}
+  - path: Assets/Textures/Water/basicFoam.png
+    asset: {fileID: 2800000, guid: 781a075848f01422287b8cc65be77ec3, type: 3}
+  - path: Assets/Audio/Real_WaveCrash.ogg
+    asset: {fileID: 8300000, guid: eeb52b0cfbb5b7342ab78a1d33b2f877, type: 3}
+  - path: Assets/Audio/Real_ShipRamCrash.ogg
+    asset: {fileID: 8300000, guid: 4bb010eac7da0d94d97db5abafc12ba4, type: 3}
+  - path: Assets/Audio/Real_ShipDestroyed.ogg
+    asset: {fileID: 8300000, guid: 5fbff31e47aff99478c4d420aedd8815, type: 3}
+  - path: Assets/Audio/Real_ShipWoodCreak.ogg
+    asset: {fileID: 8300000, guid: 9915ccae2cc71ce45a6f2baf412973dd, type: 3}
+  - path: Assets/Audio/Real_ShipImpactSmash.ogg
+    asset: {fileID: 8300000, guid: 680f48567f80a3a4985c43fc794267aa, type: 3}
+  - path: Assets/Audio/Real_ShipHullHit.ogg
+    asset: {fileID: 8300000, guid: 23e05482ffeaaf24b9f273f79288509c, type: 3}
+  - path: Assets/Audio/Real_ShipWoodCrack_1.ogg
+    asset: {fileID: 8300000, guid: 026d8891a394e9c4a8452d504ae9ba0d, type: 3}
+  - path: Assets/Audio/Real_ShipWoodCrack_2.ogg
+    asset: {fileID: 8300000, guid: e863fe8d50fff6443b77f5cfbf279718, type: 3}
+  - path: Assets/Audio/Real_ShipPlankBreak_1.ogg
+    asset: {fileID: 8300000, guid: 3285a56a8aebe1d48a83fd10a05bfcfc, type: 3}
+  - path: Assets/Audio/Real_ShipPlankBreak_2.ogg
+    asset: {fileID: 8300000, guid: 6cd53acd70c33bb4db2425948a0d4125, type: 3}
+  - path: Assets/Nokobot/ColonialShip/04_Materials/Floor+Wheel.mat
+    asset: {fileID: 2100000, guid: c7bc5e5842555b24cbb1f4399cce304d, type: 2}
+  - path: Assets/Vefects/Free Fire VFX URP/Textures/T_VFX_Noise_Normal_01.tga
+    asset: {fileID: 2800000, guid: 8df04d0fe9f306340b1fbbc2f035bdd3, type: 3}
+  - path: Assets/Free Island Collection/Environment/Terrain/Terrains/Terrain 1.asset
+    asset: {fileID: 15600000, guid: 4d32e30b5f100b34092f0cddf84f008e, type: 2}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_1.prefab
+    asset: {fileID: 1441747315133479928, guid: a1739ed0fa7aae54997f9baeb5e1fca5, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_2.prefab
+    asset: {fileID: 7418776971041077887, guid: e31631aeab8d75247824c9f372d8b019, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_3.prefab
+    asset: {fileID: 8433166567828804900, guid: 3c0cada41e0fcb9409e4274cc2ed36cc, type: 3}
+  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_4.prefab
+    asset: {fileID: 2609973105098549451, guid: fb9c7de99a68e234d899d536f06f7347, type: 3}
+  - path: Assets/Models/RealisticFish/Fish.fbx
+    asset: {fileID: 919132149155446097, guid: 718ded23dd2dee7469f3ac51e6d6dc3b, type: 3}
+  - path: Assets/Models/RealisticFish/Fish_Diffuse.png
+    asset: {fileID: 2800000, guid: dc8bd5b25ba3eec449d0bcd8637a5c42, type: 3}
+  - path: Assets/Textures/Fire/Flame_Particle.png
+    asset: {fileID: 2800000, guid: 06367b44ea4d235489ac0f620f10e883, type: 3}
+  avatars:
+  - path: Assets/Models/character.fbx
+    avatar: {fileID: 9000000, guid: b2d6415644e3eb645b5a47729ef5426d, type: 3}
+  - path: Assets/RSG_DogsPack/HDRP/Models/SK_GermanShepherd_01.fbx
+    avatar: {fileID: 9000000, guid: a6149f04780115a48b6bad836a1fe25b, type: 3}
+  - path: Assets/Models/Ch39_Hermit.fbx
+    avatar: {fileID: 9000000, guid: 81d2eb4bea5ffd448a63e0dd5bd3faec, type: 3}
+  - path: Assets/Models/Breathing_Idle.fbx
+    avatar: {fileID: 9000000, guid: 33455dc2689e41e1a5874351050cf448, type: 3}
+  - path: Assets/BookHeadMonster/URP/Meshes/BookHeadMonster.fbx
+    avatar: {fileID: 9000000, guid: 939dd2b1b2633e840b9645b503fa3457, type: 3}
+  - path: Assets/Zombie/FBXs/Zombie1.FBX
+    avatar: {fileID: 9000000, guid: 8f7380da49034cd488ddff94b1ac35d1, type: 3}
+  - path: Assets/Models/Deer/deer.fbx
+    avatar: {fileID: 9000000, guid: efa9e2b222ea2fb498e5e42493b4cfc7, type: 3}
+  shaders:
+  - name: Universal Render Pipeline/Lit
+    shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  - name: Universal Render Pipeline/Unlit
+    shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  - name: Universal Render Pipeline/Particles/Unlit
+    shader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  - name: Universal Render Pipeline/Terrain/Lit
+    shader: {fileID: 4800000, guid: 69c1f799e772cb6438f56c23efccb782, type: 3}
+  - name: Sprites/Default
+    shader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Unlit/Color
+    shader: {fileID: 10755, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Unlit/Transparent
+    shader: {fileID: 10750, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Particles/Standard Unlit
+    shader: {fileID: 211, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Standard
+    shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Diffuse
+    shader: {fileID: 7, guid: 0000000000000000f000000000000000, type: 0}
+  - name: Custom/RealisticWaterURP
+    shader: {fileID: 4800000, guid: a1b2c3d4e5f60718293a4b5c6d7e8f90, type: 3}
+  - name: Custom/SoftParticleURP
+    shader: {fileID: 4800000, guid: 27ad6589a2dd4e648ab2bfefc9b10d06, type: 3}
+  - name: Custom/Invisible
+    shader: {fileID: 4800000, guid: e5419414535305d4aaa829aa6f6f7f9a, type: 3}
+  - name: Hidden/InternalErrorShader
+    shader: {fileID: 17, guid: 0000000000000000e000000000000000, type: 0}

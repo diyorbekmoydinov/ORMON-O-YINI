@@ -1,0 +1,10 @@
+Terrain: Orol_Terrain
+Position: (-1250.00, 437.00, -1250.00)
+Size: 2500 x 650 x 2500
+Heightmap Resolution: 2049
+Min/Max elevation samples across grid:
+World Min Height: 467,788 at (-1000.00, 467.79, -1000.00)
+World Max Height: 819,5966 at (200.00, 819.60, -200.00)
+Height at (0, 0): 725,9153
+
+Beach points (0.2m < height < 2.5m):
