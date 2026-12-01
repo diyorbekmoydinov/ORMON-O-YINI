@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Xml;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Orolda Omon Qolish — Android (APK) Sozlash va Bir Bosishda Build Qilish Vositasi.
@@ -22,6 +24,7 @@ public static class AndroidMobileBuildTool
             "Android Sozlamalari Tayyor!",
             "Android (APK) sozlamalari muvaffaqiyatli qo'llandi:\n\n" +
             $"• Paket ID: {AndroidAppId}\n" +
+            "• Grafika: OpenGLES3 + Vulkan\n" +
             "• Arxitektura: ARM64 (IL2CPP)\n" +
             "• Minimal Android: 7.0 (API 24)\n" +
             "• Ekran: Gorizontal (Landscape)\n" +
@@ -101,6 +104,8 @@ public static class AndroidMobileBuildTool
     public static void ApplyAndroidPlayerSettings()
     {
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidAppId);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3, GraphicsDeviceType.Vulkan });
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -142,3 +147,62 @@ public static class AndroidMobileBuildTool
         return buildsDir;
     }
 }
+
+#if UNITY_ANDROID
+/// <summary>
+/// Unity 6 standart Activity/Launcher tuzilmasini buzmasdan kerakli ruxsatlarni Gradle Manifestiga xavfsiz qo'shadi.
+/// </summary>
+public class AndroidManifestPermissionPatcher : UnityEditor.Android.IPostGenerateGradleAndroidProject
+{
+    private const string AndroidNs = "http://schemas.android.com/apk/res/android";
+
+    private static readonly string[] RequiredPermissions =
+    {
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE",
+        "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+        "android.permission.RECORD_AUDIO"
+    };
+
+    public int callbackOrder => 1;
+
+    public void OnPostGenerateGradleAndroidProject(string path)
+    {
+        string manifestPath = Path.Combine(path, "src", "main", "AndroidManifest.xml");
+        if (!File.Exists(manifestPath)) return;
+
+        XmlDocument doc = new XmlDocument();
+        doc.Load(manifestPath);
+
+        XmlElement root = doc.DocumentElement;
+        if (root == null) return;
+
+        HashSet<string> existing = new HashSet<string>();
+        foreach (XmlNode node in root.ChildNodes)
+        {
+            if (node is XmlElement el && el.Name == "uses-permission")
+            {
+                string permName = el.GetAttribute("name", AndroidNs);
+                if (!string.IsNullOrEmpty(permName)) existing.Add(permName);
+            }
+        }
+
+        bool changed = false;
+        for (int i = 0; i < RequiredPermissions.Length; i++)
+        {
+            string perm = RequiredPermissions[i];
+            if (existing.Contains(perm)) continue;
+
+            XmlElement el = doc.CreateElement("uses-permission");
+            XmlAttribute attr = doc.CreateAttribute("android", "name", AndroidNs);
+            attr.Value = perm;
+            el.Attributes.Append(attr);
+            root.PrependChild(el);
+            changed = true;
+        }
+
+        if (changed) doc.Save(manifestPath);
+    }
+}
+#endif

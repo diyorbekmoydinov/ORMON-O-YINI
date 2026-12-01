@@ -96,6 +96,7 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.targetFrameRate = 60;
+            QualitySettings.globalTextureMipmapLimit = 1;
             if (PlayerPrefs.GetInt("IslandDemo_GfxPreset_MobileInit", 0) == 0)
             {
                 PlayerPrefs.SetInt("IslandDemo_GfxPreset_MobileInit", 1);
