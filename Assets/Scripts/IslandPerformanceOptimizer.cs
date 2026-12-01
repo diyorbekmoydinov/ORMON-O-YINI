@@ -83,15 +83,27 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         }
         Instance = this;
 
+        bool isMobile = Application.isMobilePlatform;
         bool isIntegratedGPU = SystemInfo.graphicsDeviceName.Contains("Intel") ||
                                SystemInfo.graphicsDeviceName.Contains("Iris") ||
                                SystemInfo.graphicsDeviceName.Contains("UHD") ||
                                SystemInfo.graphicsDeviceName.Contains("Vega") ||
                                SystemInfo.graphicsMemorySize <= 2048;
 
-        bool isHighEndDiscreteGPU = !isIntegratedGPU && SystemInfo.graphicsMemorySize >= 4096;
-        int defaultPreset = isIntegratedGPU ? 0 : (isHighEndDiscreteGPU ? 2 : 1);
-        if (isHighEndDiscreteGPU && PlayerPrefs.GetInt("IslandDemo_GfxPreset_RTXUpgradeV1", 0) == 0)
+        bool isHighEndDiscreteGPU = !isMobile && !isIntegratedGPU && SystemInfo.graphicsMemorySize >= 4096;
+        int defaultPreset = (isMobile || isIntegratedGPU) ? 0 : (isHighEndDiscreteGPU ? 2 : 1);
+        if (isMobile)
+        {
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Application.targetFrameRate = 60;
+            if (PlayerPrefs.GetInt("IslandDemo_GfxPreset_MobileInit", 0) == 0)
+            {
+                PlayerPrefs.SetInt("IslandDemo_GfxPreset_MobileInit", 1);
+                PlayerPrefs.SetInt("IslandDemo_GfxPreset", 0);
+                PlayerPrefs.Save();
+            }
+        }
+        else if (isHighEndDiscreteGPU && PlayerPrefs.GetInt("IslandDemo_GfxPreset_RTXUpgradeV1", 0) == 0)
         {
             PlayerPrefs.SetInt("IslandDemo_GfxPreset_RTXUpgradeV1", 1);
             PlayerPrefs.SetInt("IslandDemo_GfxPreset", 2);
@@ -141,19 +153,19 @@ public class IslandPerformanceOptimizer : MonoBehaviour
 
         switch (currentPreset)
         {
-            case 0: // ⚡ TEZ (Intel Iris Xe, noutbuk va integrallangan GPU uchun silliq 60 FPS)
+            case 0: // ⚡ TEZ (Android telefon, Intel Iris Xe va noutbuk GPU uchun silliq 60 FPS)
                 QualitySettings.shadows = UnityEngine.ShadowQuality.HardOnly;
-                QualitySettings.shadowDistance = 32.0f;
+                QualitySettings.shadowDistance = Application.isMobilePlatform ? 36.0f : 32.0f;
                 QualitySettings.shadowCascades = 1;
                 QualitySettings.pixelLightCount = 1;
                 QualitySettings.softParticles = false;
                 QualitySettings.realtimeReflectionProbes = false;
-                QualitySettings.lodBias = 0.85f;
+                QualitySettings.lodBias = Application.isMobilePlatform ? 0.75f : 0.85f;
                 QualitySettings.antiAliasing = 0;
 
-                treeCullDist = 180f;
-                stoneCullDist = 65f;
-                grassCullDist = 42f;
+                treeCullDist = Application.isMobilePlatform ? 135f : 180f;
+                stoneCullDist = Application.isMobilePlatform ? 55f : 65f;
+                grassCullDist = Application.isMobilePlatform ? 30f : 42f;
                 break;
 
             case 1: // ⭐ STANDART (Tiniq tasvir, mayin soyalar va barqaror 60 FPS)
@@ -211,8 +223,8 @@ public class IslandPerformanceOptimizer : MonoBehaviour
 
         if (currentPreset == 0)
         {
-            urp.renderScale = 0.82f;
-            urp.shadowDistance = 32f;
+            urp.renderScale = Application.isMobilePlatform ? 0.78f : 0.82f;
+            urp.shadowDistance = Application.isMobilePlatform ? 36f : 32f;
             urp.shadowCascadeCount = 1;
             urp.msaaSampleCount = 1;
         }
@@ -273,7 +285,7 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         Camera mainCam = Camera.main;
         if (mainCam == null) return;
 
-        mainCam.farClipPlane = (currentPreset == 0) ? 2100f : ((currentPreset == 1) ? 2550f : 2600f);
+        mainCam.farClipPlane = 4500f;
 
         UniversalAdditionalCameraData camData = mainCam.GetComponent<UniversalAdditionalCameraData>();
         if (camData == null) camData = mainCam.gameObject.AddComponent<UniversalAdditionalCameraData>();
@@ -405,16 +417,18 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         }
 
         bool onShip = player.isOnShipDeck;
+        if (cachedGrassContainer != null && cachedGrassContainer.activeSelf)
+        {
+            cachedGrassContainer.SetActive(false);
+        }
         if (onShip)
         {
             if (cachedTreeContainer != null && cachedTreeContainer.activeSelf) cachedTreeContainer.SetActive(false);
-            if (cachedGrassContainer != null && cachedGrassContainer.activeSelf) cachedGrassContainer.SetActive(false);
             return;
         }
         else
         {
             if (cachedTreeContainer != null && !cachedTreeContainer.activeSelf) cachedTreeContainer.SetActive(true);
-            if (cachedGrassContainer != null && !cachedGrassContainer.activeSelf) cachedGrassContainer.SetActive(true);
         }
 
         Vector3 pPos = player.transform.position;
@@ -434,10 +448,6 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         // 2. Toshlar (har kadrda 16 tasi tekshiriladi):
         float stoneSq = stoneCullDist * stoneCullDist;
         CullListSlice(cachedStones, ref stoneCursor, 16, pPos, stoneSq * 0.85f, stoneSq * 1.20f, ref remainingToggleBudget);
-
-        // 3. 3D Maysalar (har kadrda 36 tasi tekshiriladi):
-        float grassSq = grassCullDist * grassCullDist;
-        CullListSlice(cachedGrass, ref grassCursor, 36, pPos, grassSq * 0.80f, grassSq * 1.25f, ref remainingToggleBudget);
     }
 
     private static void CullListSlice(

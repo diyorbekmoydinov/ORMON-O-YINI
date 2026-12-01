@@ -95,8 +95,20 @@ public class ChoppableTree : MonoBehaviour
         ActiveDroppedLogs.Clear();
     }
 
+    void OnEnable()
+    {
+        if (isDestroyed) return;
+        CapsuleCollider cc = GetComponent<CapsuleCollider>();
+        if (cc != null && !cc.enabled) cc.enabled = true;
+    }
+
     void Start()
     {
+        if (IsForestContainerName(gameObject.name))
+        {
+            Destroy(this);
+            return;
+        }
         baseRotation = transform.rotation;
         basePosition = transform.position;
         hasBasePosition = true;
@@ -104,6 +116,16 @@ public class ChoppableTree : MonoBehaviour
         measuredTrunkRadius = trunkRadius;
         ConfigureStatsForTreeSize(isGiant);
         treeColliders = GetComponentsInChildren<Collider>();
+    }
+
+    public static bool IsForestContainerName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        return name.IndexOf("Ormoni_Daraxtlar", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Tabiat_Zonalari", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.StartsWith("Tabiat_Zonasi_", System.StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("Tog_Ormoni_", System.StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("Hayvon_Yashash_Ormoni_", System.StringComparison.OrdinalIgnoreCase);
     }
 
     private void ConfigureStatsForTreeSize(bool isGiant)
@@ -178,25 +200,71 @@ public class ChoppableTree : MonoBehaviour
         outWorldRadius = 0.55f;
         outWorldTotalHeight = 8.0f;
         outIsGiant = false;
-        if (treeObj == null) return;
+        if (treeObj == null || IsForestContainerName(treeObj.name) || treeObj.transform.childCount > 12) return;
 
-        Renderer[] rends = treeObj.GetComponentsInChildren<Renderer>(true);
-        if (rends == null || rends.Length == 0)
+        Bounds worldBounds = default;
+        bool hasWorldBounds = false;
+
+        if (treeObj.activeInHierarchy)
+        {
+            MeshRenderer[] rends = treeObj.GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                MeshRenderer mr = rends[i];
+                if (mr == null || !mr.enabled) continue;
+                if (mr.bounds.size.sqrMagnitude < 0.0001f) continue;
+                if (!hasWorldBounds)
+                {
+                    worldBounds = mr.bounds;
+                    hasWorldBounds = true;
+                }
+                else
+                {
+                    worldBounds.Encapsulate(mr.bounds);
+                }
+            }
+        }
+
+        if (!hasWorldBounds)
+        {
+            MeshFilter[] filters = treeObj.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+            {
+                MeshFilter mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                Bounds mb = mf.sharedMesh.bounds;
+                Matrix4x4 ltw = mf.transform.localToWorldMatrix;
+                Vector3 c = mb.center;
+                Vector3 e = mb.extents;
+                for (int sxBit = -1; sxBit <= 1; sxBit += 2)
+                for (int syBit = -1; syBit <= 1; syBit += 2)
+                for (int szBit = -1; szBit <= 1; szBit += 2)
+                {
+                    Vector3 wp = ltw.MultiplyPoint3x4(c + new Vector3(e.x * sxBit, e.y * syBit, e.z * szBit));
+                    if (!hasWorldBounds)
+                    {
+                        worldBounds = new Bounds(wp, Vector3.zero);
+                        hasWorldBounds = true;
+                    }
+                    else
+                    {
+                        worldBounds.Encapsulate(wp);
+                    }
+                }
+            }
+        }
+
+        if (!hasWorldBounds)
         {
             CapsuleCollider fallback = treeObj.GetComponent<CapsuleCollider>();
             if (fallback == null) fallback = treeObj.AddComponent<CapsuleCollider>();
+            fallback.enabled = true;
             fallback.isTrigger = false;
             fallback.direction = 1;
             fallback.radius = 0.65f;
             fallback.height = 8.0f;
             fallback.center = new Vector3(0f, 4.0f, 0f);
             return;
-        }
-
-        Bounds worldBounds = rends[0].bounds;
-        for (int i = 1; i < rends.Length; i++)
-        {
-            if (rends[i] != null) worldBounds.Encapsulate(rends[i].bounds);
         }
 
         float baseY = worldBounds.min.y;
@@ -246,6 +314,7 @@ public class ChoppableTree : MonoBehaviour
 
         CapsuleCollider cc = treeObj.GetComponent<CapsuleCollider>();
         if (cc == null) cc = treeObj.AddComponent<CapsuleCollider>();
+        cc.enabled = true;
         cc.isTrigger = false;
         cc.direction = 1;
         cc.radius = Mathf.Max(0.08f, worldRadius / horizScale);
@@ -253,11 +322,13 @@ public class ChoppableTree : MonoBehaviour
         cc.center = localCenter;
 
         // Barg va shoxlardagi keraksiz MeshCollider'lar boltani havoda ushlab qolmasligi uchun o'chiramiz:
+        ChoppableTree ownerTree = treeObj.GetComponent<ChoppableTree>();
         Collider[] allCols = treeObj.GetComponentsInChildren<Collider>(true);
         for (int i = 0; i < allCols.Length; i++)
         {
             if (allCols[i] != null && allCols[i] != cc)
             {
+                if (ownerTree != null && allCols[i].GetComponentInParent<ChoppableTree>() != ownerTree) continue;
                 allCols[i].enabled = false;
             }
         }
@@ -395,6 +466,37 @@ public class ChoppableTree : MonoBehaviour
         Destroy(sfxObj, clip.length / Mathf.Max(0.5f, pitch) + 0.35f);
     }
 
+    private static bool s_applyingNetworkChop = false;
+
+    public static void ApplyNetworkTreeChop(Vector3 worldPos, int damage)
+    {
+        ChoppableTree[] all = FindObjectsByType<ChoppableTree>(FindObjectsSortMode.None);
+        ChoppableTree best = null;
+        float bestDistSq = 2.2f * 2.2f;
+        for (int i = 0; i < all.Length; i++)
+        {
+            ChoppableTree t = all[i];
+            if (t == null || t.isDestroyed) continue;
+            float dSq = (t.transform.position - worldPos).sqrMagnitude;
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                best = t;
+            }
+        }
+        if (best == null) return;
+
+        s_applyingNetworkChop = true;
+        try
+        {
+            best.HitTree(damage);
+        }
+        finally
+        {
+            s_applyingNetworkChop = false;
+        }
+    }
+
     public void HitTree(int damage = 1)
     {
         HitTree(damage, transform.position + Vector3.up * 1.15f, -transform.forward);
@@ -410,6 +512,10 @@ public class ChoppableTree : MonoBehaviour
         }
 
         currentHealth -= damage;
+        if (!s_applyingNetworkChop)
+        {
+            IslandMultiplayerManager.Instance?.NotifyLocalTreeChop(transform.position, damage);
+        }
         EnsureAudioReady();
 
         // HAQIQIY yog'och chopish ovozi (katta daraxtlarda yo'g'onroq va og'irroq jaranglaydi):

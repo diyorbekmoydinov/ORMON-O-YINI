@@ -637,22 +637,31 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     void HandleMouseLook()
     {
-        if (IslandDemoMenuManager.IsMenuOpen) return;
+        if (IslandDemoMenuManager.IsMenuOpen || IslandMultiplayerUI.IsOpen) return;
 
         float mouseX = 0f;
         float mouseY = 0f;
 
-#if ENABLE_INPUT_SYSTEM
-        if (Mouse.current != null)
+        if (IslandMobileControls.IsMobileUIActive)
         {
-            mouseX = Mouse.current.delta.x.ReadValue() * mouseSensitivity * 0.1f;
-            mouseY = Mouse.current.delta.y.ReadValue() * mouseSensitivity * 0.1f;
+            Vector2 touchLook = IslandMobileControls.ConsumeLookDelta();
+            mouseX = touchLook.x * mouseSensitivity * 0.16f;
+            mouseY = touchLook.y * mouseSensitivity * 0.16f;
         }
-#endif
-        if (mouseX == 0f && mouseY == 0f)
+        else
         {
-            mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
-            mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null)
+            {
+                mouseX = Mouse.current.delta.x.ReadValue() * mouseSensitivity * 0.1f;
+                mouseY = Mouse.current.delta.y.ReadValue() * mouseSensitivity * 0.1f;
+            }
+#endif
+            if (mouseX == 0f && mouseY == 0f)
+            {
+                mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+                mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+            }
         }
 
         transform.Rotate(Vector3.up * mouseX);
@@ -726,6 +735,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 #endif
         if (Input.GetKeyDown(KeyCode.C)) crouchToggle = true;
         if (Input.GetKey(KeyCode.LeftControl)) crouchHold = true;
+        if (IslandMobileControls.ConsumeCrouchToggle()) crouchToggle = true;
 
         if (crouchToggle)
         {
@@ -1183,6 +1193,18 @@ public class FirstPersonPlayerController : MonoBehaviour
             if (!jumpPressed) jumpPressed = Input.GetKeyDown(KeyCode.Space);
         }
 
+        if (IslandMobileControls.IsMobileUIActive)
+        {
+            Vector2 mobMove = IslandMobileControls.MoveInput;
+            if (mobMove.sqrMagnitude > 0.01f)
+            {
+                horiz = mobMove.x;
+                vert = mobMove.y;
+                if (IslandMobileControls.IsSprinting) isSprinting = true;
+            }
+            if (IslandMobileControls.ConsumeJump()) jumpPressed = true;
+        }
+
         if (isCrouching)
         {
             isSprinting = false;
@@ -1390,6 +1412,16 @@ public class FirstPersonPlayerController : MonoBehaviour
                 v = Input.GetAxisRaw("Vertical");
                 if (!jumpDown) jumpDown = Input.GetKey(KeyCode.Space);
             }
+            if (IslandMobileControls.IsMobileUIActive)
+            {
+                Vector2 mobMove = IslandMobileControls.MoveInput;
+                if (mobMove.sqrMagnitude > 0.01f)
+                {
+                    h = mobMove.x;
+                    v = mobMove.y;
+                }
+                if (IslandMobileControls.IsJumpHeld) jumpDown = true;
+            }
 
             Vector3 swimForward = cameraTransform != null ? cameraTransform.forward : transform.forward;
             Vector3 swimRight = cameraTransform != null ? cameraTransform.right : transform.right;
@@ -1552,6 +1584,18 @@ public class FirstPersonPlayerController : MonoBehaviour
         }
         if (!isSprinting) isSprinting = Input.GetKey(KeyCode.LeftShift);
         if (!jumpPressed) jumpPressed = Input.GetKeyDown(KeyCode.Space);
+
+        if (IslandMobileControls.IsMobileUIActive)
+        {
+            Vector2 mobMove = IslandMobileControls.MoveInput;
+            if (mobMove.sqrMagnitude > 0.01f)
+            {
+                horiz = mobMove.x;
+                vert = mobMove.y;
+                if (IslandMobileControls.IsSprinting) isSprinting = true;
+            }
+            if (IslandMobileControls.ConsumeJump()) jumpPressed = true;
+        }
 
         // Jump buffer va Coyote time yangilash (Har qanday tezlikda Space bosilganda 100% sakraydi!):
         if (jumpPressed) jumpBufferTimer = 0.22f;
@@ -3073,18 +3117,23 @@ public class FirstPersonPlayerController : MonoBehaviour
         bool gPressed = false;
         bool lmbPressed = false;
 
+        bool uiBlocking = IslandMobileControls.IsMobileUIActive || IslandMultiplayerUI.IsOpen;
 #if ENABLE_INPUT_SYSTEM
         if (Keyboard.current != null)
         {
             if (Keyboard.current.eKey.wasPressedThisFrame) ePressed = true;
             if (Keyboard.current.gKey.wasPressedThisFrame) gPressed = true;
         }
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) lmbPressed = true;
+        if (!uiBlocking && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) lmbPressed = true;
 #endif
         if (Input.GetKeyDown(KeyCode.E)) ePressed = true;
         if (Input.GetKeyDown(KeyCode.G)) gPressed = true;
-        if (Input.GetMouseButtonDown(0)) lmbPressed = true;
-        if (IslandBaseBuildingSystem.IsBuildMode) lmbPressed = false;
+        if (!uiBlocking && Input.GetMouseButtonDown(0)) lmbPressed = true;
+
+        if (IslandMobileControls.ConsumeInteract()) ePressed = true;
+        if (IslandMobileControls.ConsumeDrop()) gPressed = true;
+        if (IslandMobileControls.ConsumePrimaryAction()) lmbPressed = true;
+        if (IslandBaseBuildingSystem.IsBuildMode || IslandMultiplayerUI.IsOpen) lmbPressed = false;
 
         // 0. Xavfsizlik: Maxluq boshi yoki qismlari qo'lda qolib ketmasligi uchun avtomatik tozalash:
         if (heldObject != null)
@@ -4423,6 +4472,11 @@ public class FirstPersonPlayerController : MonoBehaviour
     void HandleCursorLock()
     {
         if (IslandDemoMenuManager.IsMenuOpen) return;
+        if (IslandMobileControls.IsMobileUIActive || IslandMultiplayerUI.IsOpen)
+        {
+            if (Cursor.lockState != CursorLockMode.None || !Cursor.visible) LockCursor(false);
+            return;
+        }
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -4907,9 +4961,12 @@ public class FirstPersonPlayerController : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.Alpha8) && items.Count >= 8) SelectHotbarSlot(7);
         else if (Input.GetKeyDown(KeyCode.Alpha9) && items.Count >= 9) SelectHotbarSlot(8);
 
-        // 3. Qo'lda ushlab turilgan narsalardan foydalanish (LMB - Chap tugma):
+        // 3. Qo'lda ushlab turilgan narsalardan foydalanish (LMB - Chap tugma yoki Mobil Zarba):
         bool isMapOpen = (IslandWorldMap.Instance != null && IslandWorldMap.IsMapOpen);
-        if (Input.GetMouseButtonDown(0) && !Cursor.visible && !isMapOpen)
+        bool hotbarPrimaryClick = IslandMobileControls.IsMobileUIActive
+            ? IslandMobileControls.ConsumePrimarySpear()
+            : (Input.GetMouseButtonDown(0) && !Cursor.visible);
+        if (hotbarPrimaryClick && !isMapOpen && !IslandMultiplayerUI.IsOpen)
         {
             int safeIdx = Mathf.Clamp(activeHotbarIndex, 0, items.Count - 1);
             var curItem = items[safeIdx];

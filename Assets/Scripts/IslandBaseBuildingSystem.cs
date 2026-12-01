@@ -184,14 +184,30 @@ public class IslandBaseBuildingSystem : MonoBehaviour
 
         UpdateGhostPlacement();
 
-        // Chap Klik — Qurish:
-        if (Input.GetMouseButtonDown(0))
+        bool uiBlocking = IslandMobileControls.IsMobileUIActive || IslandMultiplayerUI.IsOpen;
+
+        // [R] yoki Mobil Burish:
+        if (IslandMobileControls.ConsumeBuildRotate())
+        {
+            float step = (selectedPiece == PieceType.Palisade) ? 45f : 90f;
+            userYawOffset = Mathf.Repeat(userYawOffset + step, 360f);
+        }
+
+        int cycleDelta = IslandMobileControls.ConsumeBuildCycleDelta();
+        if (cycleDelta != 0)
+        {
+            int idx = ((int)selectedPiece + cycleDelta % 9 + 9) % 9;
+            SelectPiece((PieceType)idx);
+        }
+
+        // Chap Klik yoki Mobil Qurish:
+        if ((!uiBlocking && Input.GetMouseButtonDown(0)) || IslandMobileControls.ConsumeBuildPlace())
         {
             TryPlaceCurrentPiece();
         }
 
-        // O'ng Klik yoki [G] — Qarab turgan qismni buzish va yog'ochni qaytarib olish:
-        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.G))
+        // O'ng Klik, [G] yoki Mobil Buzish:
+        if ((!uiBlocking && Input.GetMouseButtonDown(1)) || Input.GetKeyDown(KeyCode.G) || IslandMobileControls.ConsumeBuildDemolish())
         {
             TryDemolishAimedPiece();
         }
@@ -1138,6 +1154,7 @@ public class IslandBaseBuildingSystem : MonoBehaviour
         comp.pieceType = selectedPiece;
         comp.woodRefund = cost;
         placedPieces.Add(comp);
+        IslandMultiplayerManager.Instance?.NotifyLocalBuildPlaced((int)selectedPiece, currentPlacePos, currentPlaceRot);
 
         if (buildAudio != null && placeClip != null)
         {
@@ -1617,6 +1634,23 @@ public class IslandBaseBuildingSystem : MonoBehaviour
         comp.pieceType = type;
         comp.woodRefund = PieceWoodCosts[(int)type];
         placedPieces.Add(comp);
+    }
+
+    public void PlaceNetworkPiece(int pieceType, Vector3 pos, Quaternion rot)
+    {
+        int clamped = Mathf.Clamp(pieceType, 0, PieceWoodCosts.Length - 1);
+        for (int i = 0; i < placedPieces.Count; i++)
+        {
+            if (placedPieces[i] != null && (placedPieces[i].transform.position - pos).sqrMagnitude < 0.12f)
+            {
+                return;
+            }
+        }
+        RestorePiece((PieceType)clamped, pos, rot);
+        if (buildAudio != null && placeClip != null)
+        {
+            buildAudio.PlayOneShot(placeClip, 0.7f * IslandDemoMenuManager.SfxVolume);
+        }
     }
 
     /// <summary>
