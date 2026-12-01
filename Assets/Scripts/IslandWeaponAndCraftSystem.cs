@@ -664,13 +664,15 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
         EnsureStyles();
 
         GUI.depth = -60;
-        float w = 540f;
-        float h = 405f;
+        bool isMobCraft = IslandMobileControls.IsMobileUIActive;
+        float w = isMobCraft ? Mathf.Min(Screen.width - 36f, 680f) : 540f;
+        float h = isMobCraft ? Mathf.Min(Screen.height - 36f, 440f) : 405f;
         Rect box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
         GUI.DrawTexture(box, panelBgTex);
 
+        string craftTitle = Loc.T("🛠  YASASH MENYUSI [K]", "🛠  CRAFTING MENU [K]", "🛠  МЕНЮ КРАФТА [K]");
         GUI.Label(new Rect(box.x, box.y + 12f, w, 36f),
-            Loc.T("🛠  YASASH MENYUSI [K]", "🛠  CRAFTING MENU [K]", "🛠  МЕНЮ КРАФТА [K]"), titleStyle);
+            isMobCraft ? IslandMobileControls.CleanMobileText(craftTitle) : craftTitle, titleStyle);
         GUI.Label(new Rect(box.x, box.y + 46f, w, 24f),
             Loc.T($"Resurslar:  🪵 Yog'och: {player.woodCount}  |  🪨 Tosh: {player.stoneCount}  |  🏹 Nayza: {spearCount}  |  🪤 Tuzoq: {trapCount}",
                   $"Resources:  🪵 Wood: {player.woodCount}  |  🪨 Stone: {player.stoneCount}  |  🏹 Spears: {spearCount}  |  🪤 Traps: {trapCount}",
@@ -679,12 +681,13 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
 
         float bx = box.x + 28f;
         float bw = w - 56f;
+        float btnH = isMobCraft ? 54f : 50f;
 
         // 1. 3x Jangovar Nayza:
-        if (GUI.Button(new Rect(bx, box.y + 84f, bw, 50f),
-            Loc.T("🏹  3x Jangovar Nayza yasash  —  (2 Yog'och + 1 Tosh)  ->  [O'ng Klik] bilan oting",
-                  "🏹  Craft 3x Combat Spears  —  (2 Wood + 1 Stone)  ->  Throw with [RMB]",
-                  "🏹  Создать 3x Копья  —  (2 Дерева + 1 Камень)  ->  Бросок на [ПКМ]"), buttonStyle))
+        string b1 = Loc.T("🏹  3x Jangovar Nayza yasash  —  (2 Yog'och + 1 Tosh)  ->  [O'ng Klik] bilan oting",
+                          "🏹  Craft 3x Combat Spears  —  (2 Wood + 1 Stone)  ->  Throw with [RMB]",
+                          "🏹  Создать 3x Копья  —  (2 Дерева + 1 Камень)  ->  Бросок на [ПКМ]");
+        if (GUI.Button(new Rect(bx, box.y + 84f, bw, btnH), isMobCraft ? IslandMobileControls.CleanMobileText(b1) : b1, buttonStyle))
         {
             if (player.woodCount >= 2 && player.stoneCount >= 1)
             {
@@ -697,10 +700,10 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
         }
 
         // 2. Tikanli Himoya Tuzog'i:
-        if (GUI.Button(new Rect(bx, box.y + 144f, bw, 50f),
-            Loc.T("🪤  1x Tikanli Himoya Tuzog'i yasash  —  (3 Yog'och + 2 Tosh)  ->  [X] bilan o'rnating",
-                  "🪤  Craft 1x Spike Defense Trap  —  (3 Wood + 2 Stone)  ->  Place with [X]",
-                  "🪤  Создать 1x Шипастую ловушку  —  (3 Дерева + 2 Камня)  ->  Ставить на [X]"), buttonStyle))
+        string b2 = Loc.T("🪤  1x Tikanli Himoya Tuzog'i yasash  —  (3 Yog'och + 2 Tosh)  ->  [X] bilan o'rnating",
+                          "🪤  Craft 1x Spike Defense Trap  —  (3 Wood + 2 Stone)  ->  Place with [X]",
+                          "🪤  Создать 1x Шипастую ловушку  —  (3 Дерева + 2 Камня)  ->  Ставить на [X]");
+        if (GUI.Button(new Rect(bx, box.y + 144f, bw, btnH), isMobCraft ? IslandMobileControls.CleanMobileText(b2) : b2, buttonStyle))
         {
             if (player.woodCount >= 3 && player.stoneCount >= 2)
             {
@@ -713,10 +716,10 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
         }
 
         // 3. Dorivor Malham:
-        if (GUI.Button(new Rect(bx, box.y + 204f, bw, 50f),
-            Loc.T("🌿  2x Dorivor Malham [Q] yasash  —  (2 Yog'och + 1 Pishgan Baliq)",
-                  "🌿  Craft 2x Healing Herbs [Q]  —  (2 Wood + 1 Grilled Fish)",
-                  "🌿  Создать 2x Лечебные травы [Q]  —  (2 Дерева + 1 Жареная рыба)"), buttonStyle))
+        string b3 = Loc.T("🌿  2x Dorivor Malham [Q] yasash  —  (2 Yog'och + 1 Pishgan Baliq)",
+                          "🌿  Craft 2x Healing Herbs [Q]  —  (2 Wood + 1 Grilled Fish)",
+                          "🌿  Создать 2x Лечебные травы [Q]  —  (2 Дерева + 1 Жареная рыба)");
+        if (GUI.Button(new Rect(bx, box.y + 204f, bw, btnH), isMobCraft ? IslandMobileControls.CleanMobileText(b3) : b3, buttonStyle))
         {
             int cf = IslandSurvivalVitals.Instance != null ? IslandSurvivalVitals.Instance.cookedFishCount : 0;
             if (player.woodCount >= 2 && cf >= 1)
@@ -731,7 +734,7 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
         }
 
         // 4. Qurolni o'tkirlash:
-        if (GUI.Button(new Rect(bx, box.y + 264f, bw, 50f),
+        if (GUI.Button(new Rect(bx, box.y + 264f, bw, btnH),
             Loc.T($"⚔️  Bolta va Nayzani O'tkirlash (+15 Kuchi | Hozir: +{player.axeBonusDamage})  —  (3 Yog'och + 4 Tosh)",
                   $"⚔️  Sharpen Axe & Spears (+15 DMG | Current: +{player.axeBonusDamage})  —  (3 Wood + 4 Stone)",
                   $"⚔️  Заточить топор и копья (+15 Урона | Сейчас: +{player.axeBonusDamage})  —  (3 Дерева + 4 Камня)"), buttonStyle))
@@ -746,8 +749,11 @@ public class IslandWeaponAndCraftSystem : MonoBehaviour
             else player.ShowNotification(Loc.T("<color=#FF6666>⚠️ 3 Yog'och va 4 Tosh yetmaydi!</color>", "<color=#FF6666>⚠️ Need 3 Wood and 4 Stone!</color>", "<color=#FF6666>⚠️ Нужно 3 Дерева и 4 Камня!</color>"), 2.5f);
         }
 
-        if (GUI.Button(new Rect(box.x + (w - 180f) * 0.5f, box.y + 332f, 180f, 40f),
-            Loc.T("✖  YOPISH [K]", "✖  CLOSE [K]", "✖  ЗАКРЫТЬ [K]"), buttonStyle))
+        float closeW = isMobCraft ? 210f : 180f;
+        float closeH = isMobCraft ? 48f : 40f;
+        string closeLbl = Loc.T("✖  YOPISH [K]", "✖  CLOSE [K]", "✖  ЗАКРЫТЬ [K]");
+        if (GUI.Button(new Rect(box.x + (w - closeW) * 0.5f, box.y + h - closeH - 16f, closeW, closeH),
+            isMobCraft ? IslandMobileControls.CleanMobileText(closeLbl) : closeLbl, buttonStyle))
         {
             SetCraftOpen(false);
         }

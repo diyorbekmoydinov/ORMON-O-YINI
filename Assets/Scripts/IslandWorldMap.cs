@@ -698,37 +698,49 @@ public class IslandWorldMap : MonoBehaviour
         }
 
         // Yuqori shaffof sarlavha va tezkor boshqaruv paneli:
-        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, 46f), overlayBgTex);
+        bool isMob = IslandMobileControls.IsMobileUIActive;
+        float ms = isMob ? Mathf.Clamp(Screen.height / 540f, 1.0f, 1.85f) : 1.0f;
+        float barH = 46f * ms;
+        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, barH), overlayBgTex);
         string viewTag = is3DTiltView
             ? Loc.T("3D QIYA KO'RINISH", "3D TILT VIEW", "3D НАКЛОН")
             : Loc.T("2D SUN'IY YO'LDOSH", "2D SATELLITE", "2D СПУТНИК");
-        GUI.Label(new Rect(0f, 6f, Screen.width, 34f),
+        GUI.Label(new Rect(0f, 4f * ms, Screen.width, barH - 8f * ms),
             $"🛰️  {Loc.T("JONLI XARITA", "LIVE MAP", "ЖИВАЯ КАРТА")} — {viewTag} ({zoomLevel:F1}x  |  {Loc.T("Burilish:", "Angle:", "Угол:")} {Mathf.Repeat(mapYawAngle, 360f):F0}°)", titleStyle);
 
         // Yuqori chap burchakdagi boshqaruv tugmalari:
-        float bx = 14f;
-        float by = 56f;
-        if (GUI.Button(new Rect(bx, by, 34f, 30f), "+", mapAccentBtnStyle))
+        float bx = isMob ? Screen.safeArea.x + 14f : 14f;
+        float by = barH + 10f * ms;
+        float bh = 30f * ms;
+        float gap = 5f * ms;
+        if (GUI.Button(new Rect(bx, by, 34f * ms, bh), "+", mapAccentBtnStyle))
             zoomLevel = Mathf.Clamp(zoomLevel * 1.35f, 1.0f, 14.0f);
-        if (GUI.Button(new Rect(bx + 38f, by, 34f, 30f), "-", mapBtnStyle))
+        if (GUI.Button(new Rect(bx + 39f * ms, by, 34f * ms, bh), "-", mapBtnStyle))
             zoomLevel = Mathf.Clamp(zoomLevel / 1.35f, 1.0f, 14.0f);
-        if (GUI.Button(new Rect(bx + 78f, by, 36f, 30f), "↺", mapBtnStyle))
+        if (GUI.Button(new Rect(bx + 78f * ms, by, 36f * ms, bh), "↺", mapBtnStyle))
             mapYawAngle -= 30f;
-        if (GUI.Button(new Rect(bx + 118f, by, 36f, 30f), "↻", mapBtnStyle))
+        if (GUI.Button(new Rect(bx + 119f * ms, by, 36f * ms, bh), "↻", mapBtnStyle))
             mapYawAngle += 30f;
-        if (GUI.Button(new Rect(bx + 160f, by, 124f, 30f), is3DTiltView ? Loc.T("🗺️ 2D Tepadan", "🗺️ 2D Top", "🗺️ 2D Сверху") : Loc.T("🏔️ 3D Qiya", "🏔️ 3D Tilt", "🏔️ 3D Вид"), mapAccentBtnStyle))
+        if (GUI.Button(new Rect(bx + 160f * ms, by, 124f * ms, bh), is3DTiltView ? Loc.T("🗺️ 2D Tepadan", "🗺️ 2D Top", "🗺️ 2D Сверху") : Loc.T("🏔️ 3D Qiya", "🏔️ 3D Tilt", "🏔️ 3D Вид"), mapAccentBtnStyle))
             is3DTiltView = !is3DTiltView;
-        if (GUI.Button(new Rect(bx, by + 36f, 165f, 28f), Loc.T("🎯 Mening Joyimga", "🎯 Center on Me", "🎯 На меня"), mapAccentBtnStyle))
+
+        float row2Y = by + bh + gap;
+        if (GUI.Button(new Rect(bx, row2Y, 152f * ms, bh), Loc.T("🎯 Mening Joyimga", "🎯 Center on Me", "🎯 На меня"), mapAccentBtnStyle))
             CenterOnPlayer(player);
-        if (GUI.Button(new Rect(bx + 171f, by + 36f, 122f, 28f), Loc.T("🌍 Butun Orol", "🌍 Full Island", "🌍 Весь остров"), mapBtnStyle))
+        if (GUI.Button(new Rect(bx + 158f * ms, row2Y, 118f * ms, bh), Loc.T("🌍 Butun Orol", "🌍 Full Island", "🌍 Весь остров"), mapBtnStyle))
             ResetFullIslandView();
-        if (GUI.Button(new Rect(bx + 299f, by + 36f, 152f, 28f), Loc.T("🦌 Yovvoyi Hudud", "🦌 Wildlife Zone", "🦌 Дикая зона"), mapAccentBtnStyle))
+        if (GUI.Button(new Rect(bx + 282f * ms, row2Y, 142f * ms, bh), Loc.T("🦌 Yovvoyi Hudud", "🦌 Wildlife Zone", "🦌 Дикая зона"), mapAccentBtnStyle))
             FocusOnWildlifeZone();
-        if (hasWaypoint && GUI.Button(new Rect(bx, by + 70f, 185f, 28f), Loc.T("❌ Lokatsiyani O'chirish", "❌ Clear Waypoint", "❌ Убрать метку"), mapBtnStyle))
+        if (hasWaypoint && GUI.Button(new Rect(bx, row2Y + bh + gap, 178f * ms, bh), Loc.T("❌ Lokatsiyani O'chirish", "❌ Clear Waypoint", "❌ Убрать метку"), mapBtnStyle))
             ClearWaypoint();
 
-        // Yuqori o'ng burchakda Yopish [M] tugmasi:
-        if (GUI.Button(new Rect(Screen.width - 142f, 8f, 126f, 30f), Loc.T("✖ Yopish [M]", "✖ Close [M]", "✖ Закрыть [M]"), mapAccentBtnStyle))
+        // Yuqori o'ng burchakda Yopish tugmasi (telefonda [M] siz va kattaroq):
+        float closeW = isMob ? 132f * ms : 126f;
+        float closeH = isMob ? 36f * ms : 30f;
+        string closeTxt = isMob
+            ? Loc.T("✖ YOPISH", "✖ CLOSE", "✖ ЗАКРЫТЬ")
+            : Loc.T("✖ Yopish [M]", "✖ Close [M]", "✖ Закрыть [M]");
+        if (GUI.Button(new Rect(Screen.width - closeW - 14f, (barH - closeH) * 0.5f, closeW, closeH), closeTxt, mapAccentBtnStyle))
         {
             SetMapOpen(false);
         }

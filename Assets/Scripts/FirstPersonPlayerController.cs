@@ -224,6 +224,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     // Interaksiya yozuvlari:
     private string currentInteractText = "";
     private bool showInteractText = false;
+    public bool HasActiveInteraction => showInteractText;
 
     [Header("Omon Qolish Missiyalari")]
     public bool hasRestedInShipCabin = false;
@@ -5465,16 +5466,18 @@ public class FirstPersonPlayerController : MonoBehaviour
 
         activeHotbarIndex = Mathf.Clamp(activeHotbarIndex, 0, slotCount - 1);
 
-        float slotSize = 62f;
-        float gap = 8f;
+        bool isMobileUi = IslandMobileControls.IsMobileUIActive;
+        float slotSize = isMobileUi ? Mathf.Clamp(Screen.height * 0.082f, 58f, 82f) : 62f;
+        float gap = isMobileUi ? 10f : 8f;
         float totalW = slotCount * slotSize + (slotCount - 1) * gap;
         float startX = (Screen.width - totalW) * 0.5f;
-        float startY = Screen.height - slotSize - 24f;
+        float startY = Screen.height - slotSize - (isMobileUi ? 16f : 24f);
 
         Color prevCol = GUI.color;
 
         // Orqa umumiy mat qora taglik:
         Rect trayRect = new Rect(startX - 8f, startY - 6f, totalW + 16f, slotSize + 12f);
+        if (isMobileUi) IslandMobileControls.RegisterExternalTouchRect(trayRect);
         GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.62f);
         GUI.DrawTexture(trayRect, Texture2D.whiteTexture);
         GUI.color = new Color(0.55f, 0.43f, 0.24f, 0.40f);
@@ -5484,6 +5487,10 @@ public class FirstPersonPlayerController : MonoBehaviour
         for (int i = 0; i < slotCount; i++)
         {
             Rect sRect = new Rect(startX + i * (slotSize + gap), startY, slotSize, slotSize);
+            if (isMobileUi && IslandMobileControls.WasRectTapped(sRect))
+            {
+                SelectHotbarSlot(i);
+            }
             bool isActive = (i == activeHotbarIndex);
             var item = items[i];
 
@@ -5519,9 +5526,12 @@ public class FirstPersonPlayerController : MonoBehaviour
                 GUI.Label(new Rect(sRect.x, sRect.y + 3f, sRect.width, sRect.height - 8f), item.icon, cachedHotbarIconStyle);
             }
 
-            // 4. Raqam [1]..[N] (Yuqori chap burchak):
-            GUI.color = isActive ? new Color(0.95f, 0.80f, 0.42f, 1f) : new Color(0.70f, 0.72f, 0.75f, 0.85f);
-            GUI.Label(new Rect(sRect.x + 4f, sRect.y + 2f, 22f, 16f), (i + 1).ToString(), cachedHotbarNumStyle);
+            // 4. Raqam [1]..[N] (Yuqori chap burchak, faqat kompyuterda):
+            if (!isMobileUi)
+            {
+                GUI.color = isActive ? new Color(0.95f, 0.80f, 0.42f, 1f) : new Color(0.70f, 0.72f, 0.75f, 0.85f);
+                GUI.Label(new Rect(sRect.x + 4f, sRect.y + 2f, 22f, 16f), (i + 1).ToString(), cachedHotbarNumStyle);
+            }
 
             // 5. Miqdor / Holat badge (faqat kerakli joyda):
             string badgeTxt = null;
@@ -5579,6 +5589,8 @@ public class FirstPersonPlayerController : MonoBehaviour
             titleText = $"[{activeHotbarIndex + 1}] {cur.name}  ({cur.countStr} {unit})";
         }
 
+        if (isMobileUi) titleText = IslandMobileControls.CleanMobileText(titleText);
+
         float infoW = Mathf.Max(totalW, 290f);
         float infoX = (Screen.width - infoW) * 0.5f;
         Rect infoBg = new Rect(infoX, startY - 32f, infoW, 22f);
@@ -5625,6 +5637,7 @@ public class FirstPersonPlayerController : MonoBehaviour
             string oxText = currentOxygen <= 0f
                 ? Loc.T("CHO'KIB KETYAPSIZ! [Space] YUQORIGA SUZING!", "DROWNING! [Space] SWIM UP!", "ВЫ ТОНЕТЕ! [Space] ВСПЛЫВАЙТЕ!")
                 : $"{Loc.T("Kislorod:", "Oxygen:", "Кислород:")} {Mathf.CeilToInt(oxRatio * 100)}%";
+            if (IslandMobileControls.IsMobileUIActive) oxText = IslandMobileControls.CleanMobileText(oxText);
             GUI.Label(oxRect, oxText, cachedOxStyle);
         }
 
@@ -5655,27 +5668,33 @@ public class FirstPersonPlayerController : MonoBehaviour
         // 2. Interaksiya ko'rsatmasi (o'qilishi oson nozik qora soyali matn):
         if (showInteractText && !string.IsNullOrEmpty(currentInteractText))
         {
+            string shownInteract = IslandMobileControls.IsMobileUIActive
+                ? IslandMobileControls.CleanMobileText(currentInteractText)
+                : currentInteractText;
             Rect ir = new Rect((Screen.width - 560f) * 0.5f, Screen.height * 0.545f, 560f, 36f);
             Color prevC = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.72f);
-            GUI.Label(new Rect(ir.x + 1.5f, ir.y + 1.5f, ir.width, ir.height), currentInteractText, cachedInteractStyle);
+            GUI.Label(new Rect(ir.x + 1.5f, ir.y + 1.5f, ir.width, ir.height), shownInteract, cachedInteractStyle);
             GUI.color = prevC;
-            GUI.Label(ir, currentInteractText, cachedInteractStyle);
+            GUI.Label(ir, shownInteract, cachedInteractStyle);
         }
 
         // 3. Suhbat va Bildirishnoma (Cinematic Subtitles - pastki qora tasmali shinam titr):
         if (notificationTimer > 0f && !string.IsNullOrEmpty(lastNotificationText))
         {
+            string shownNotif = IslandMobileControls.IsMobileUIActive
+                ? IslandMobileControls.CleanMobileText(lastNotificationText)
+                : lastNotificationText;
             float alpha = Mathf.Clamp01(notificationTimer / 0.5f);
 
             float boxW = Mathf.Min(Screen.width - 80f, 1020f);
             float padX = 26f;
             float padY = 16f;
             float textW = boxW - padX * 2f;
-            float textH = cachedNotifStyle.CalcHeight(new GUIContent(lastNotificationText), textW);
+            float textH = cachedNotifStyle.CalcHeight(new GUIContent(shownNotif), textW);
             float boxH = Mathf.Max(78f, textH + padY * 2f);
             float boxX = (Screen.width - boxW) * 0.5f;
-            float boxY = Screen.height - boxH - 102f;
+            float boxY = Screen.height - boxH - (IslandMobileControls.IsMobileUIActive ? 116f : 102f);
 
             Color prevC = GUI.color;
             GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.88f * alpha);
@@ -5686,7 +5705,7 @@ public class FirstPersonPlayerController : MonoBehaviour
             GUI.DrawTexture(new Rect(boxX, boxY + boxH - 1.5f, boxW, 1.5f), Texture2D.whiteTexture);
             GUI.color = prevC;
 
-            GUI.Label(new Rect(boxX + padX, boxY + padY, textW, textH + 8f), lastNotificationText, cachedNotifStyle);
+            GUI.Label(new Rect(boxX + padX, boxY + padY, textW, textH + 8f), shownNotif, cachedNotifStyle);
         }
 
         // 4. [Tab / I / B] katakchali markaziy Sumka interfeysi alohida IslandBackpackUI orqali chiziladi.

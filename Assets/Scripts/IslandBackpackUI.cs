@@ -1271,9 +1271,13 @@ public class IslandBackpackUI : MonoBehaviour
         GUI.DrawTexture(new Rect(capBarBg.x + 1f, capBarBg.y + 1f, Mathf.Max(0f, (capBarBg.width - 2f) * fillRatio), capBarBg.height - 2f), Texture2D.whiteTexture);
         GUI.color = prevC;
 
-        // Yuqori o'ng X yopish tugmasi:
+        // Yuqori o'ng X yopish tugmasi (telefonda kattaroq):
         bool pendingClose = false;
-        if (GUI.Button(new Rect(headerRect.xMax - 42f, headerRect.y + 18f, 32f, 32f), "✕", closeBtnStyle))
+        bool isMobBag = IslandMobileControls.IsMobileUIActive;
+        Rect closeRect = isMobBag
+            ? new Rect(headerRect.xMax - 64f, headerRect.y + 12f, 54f, 46f)
+            : new Rect(headerRect.xMax - 42f, headerRect.y + 18f, 32f, 32f);
+        if (GUI.Button(closeRect, "✕", closeBtnStyle))
         {
             pendingClose = true;
         }

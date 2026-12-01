@@ -657,7 +657,7 @@ public class IslandHotAirBalloon : MonoBehaviour
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(KeyCode.E) || IslandMobileControls.ConsumeInteract())
         {
             IslandInteractionFocus.ConsumeThisFrame();
             if (currentAlt > 6.0f)
@@ -680,6 +680,17 @@ public class IslandHotAirBalloon : MonoBehaviour
         float v = Input.GetAxisRaw("Vertical");
         bool firingBurner = Input.GetKey(KeyCode.Space);
         bool ventingAir = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+        if (IslandMobileControls.IsMobileUIActive)
+        {
+            Vector2 mobMove = IslandMobileControls.MoveInput;
+            if (mobMove.sqrMagnitude > 0.01f)
+            {
+                h = mobMove.x;
+                v = mobMove.y;
+            }
+            if (IslandMobileControls.IsJumpHeld) firingBurner = true;
+            if (IslandMobileControls.IsCrouchHeld) ventingAir = true;
+        }
 
         // ANIQ TUGMALI BOSHQARUV:
         // Faqat [Space] bosib turilganda tepaga ko'tariladi, [C]/[Ctrl] bosilganda tushadi, qo'yib yuborilganda joyida muallaq turadi!

@@ -544,8 +544,11 @@ public class IslandSurvivalVitals : MonoBehaviour
         if (player.isOnShipDeck || player.isIntroCutsceneActive || IslandDreamArenaSystem.IsDreamActive) return;
         EnsureStyles();
 
-        // 1. Chap-pastki ixcham va realistik omon qolish ko'rsatkichlari (Jon, Ochlik, Suv, Sumka):
-        Rect vitalsRect = new Rect(22f, Screen.height - 118f, 232f, 96f);
+        bool isMobileUi = IslandMobileControls.IsMobileUIActive;
+        // 1. Chap-pastki (kompyuter) yoki Chap-yuqori (telefon) omon qolish ko'rsatkichlari:
+        Rect vitalsRect = isMobileUi
+            ? new Rect(Screen.safeArea.x + 14f, (Screen.height - Screen.safeArea.yMax) + 12f, 250f, 98f)
+            : new Rect(22f, Screen.height - 118f, 232f, 96f);
         GUI.DrawTexture(vitalsRect, hudPanelTex);
         GUI.DrawTexture(new Rect(vitalsRect.x, vitalsRect.y, vitalsRect.width, 1f), hudBorderTex);
         GUI.DrawTexture(new Rect(vitalsRect.x, vitalsRect.yMax - 1f, vitalsRect.width, 1f), hudBorderTex);
@@ -586,17 +589,18 @@ public class IslandSurvivalVitals : MonoBehaviour
             {
                 cachedDogStripLang = curLang;
                 string who = Loc.T("Bo'ron (Hamroh)", "Storm (Companion)", "Буря (Спутник)");
-                cachedDogStripStr = $"🐶 [K] {who}";
+                cachedDogStripStr = isMobileUi ? $"🐶 {who}" : $"🐶 [K] {who}";
             }
-            Rect sqRect = new Rect(vitalsRect.x, vitalsRect.y - 26f, vitalsRect.width, 22f);
+            float sqY = isMobileUi ? vitalsRect.yMax + 4f : vitalsRect.y - 26f;
+            Rect sqRect = new Rect(vitalsRect.x, sqY, vitalsRect.width, 22f);
             GUI.DrawTexture(sqRect, hudHintBgTex);
             GUI.DrawTexture(new Rect(sqRect.x, sqRect.y, sqRect.width, 1f), hudBorderTex);
             GUI.DrawTexture(new Rect(sqRect.x, sqRect.yMax - 1f, sqRect.width, 1f), hudBorderTex);
             GUI.Label(sqRect, cachedDogStripStr, hintStripStyle);
         }
 
-        // 2. O'ng-pastki ixcham boshqaruv eslatmasi:
-        if (Screen.width >= 960f)
+        // 2. O'ng-pastki ixcham boshqaruv eslatmasi (faqat kompyuterda):
+        if (!isMobileUi && Screen.width >= 960f)
         {
             Rect hintRect = new Rect(Screen.width - 462f, Screen.height - 46f, 440f, 24f);
             GUI.DrawTexture(hintRect, hudHintBgTex);

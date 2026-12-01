@@ -200,14 +200,15 @@ public class IslandMultiplayerUI : MonoBehaviour
 
         GUILayout.BeginArea(new Rect(x + 18f, y + 14f, w - 36f, h - 28f));
 
+        bool mob = Application.isMobilePlatform;
         // Sarlavha + Yopish / Mobil tugmalari:
         GUILayout.BeginHorizontal();
         GUILayout.Label("🌐 OROLDA OMON QOLISH — ONLINE & OVOZLI ALOQA", titleStyle);
-        if (GUILayout.Button(IslandMobileControls.IsMobileUIActive ? "📱 Mobil UI: YOQIQ [F8]" : "📱 Mobil UI: O'CHIQ [F8]", GUILayout.Width(165f), GUILayout.Height(28f)))
+        if (!mob && GUILayout.Button(IslandMobileControls.IsMobileUIActive ? "📱 Mobil UI: YOQIQ [F8]" : "📱 Mobil UI: O'CHIQ [F8]", GUILayout.Width(165f), GUILayout.Height(28f)))
         {
             IslandMobileControls.Instance?.ToggleMobileMode();
         }
-        if (GUILayout.Button("✖ Yopish [F9]", GUILayout.Width(105f), GUILayout.Height(28f)))
+        if (GUILayout.Button(mob ? "✖ Yopish" : "✖ Yopish [F9]", GUILayout.Width(mob ? 120f : 105f), GUILayout.Height(mob ? 38f : 28f)))
         {
             SetOpen(false);
         }

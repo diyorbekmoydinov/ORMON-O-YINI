@@ -1941,6 +1941,7 @@ public class IslandBaseBuildingSystem : MonoBehaviour
             snapStyle.normal.textColor = new Color(0.25f, 1.0f, 1.0f);
         }
 
+        bool isMobBuild = IslandMobileControls.IsMobileUIActive;
         // Agar qurib bo'lmaydigan to'siq bo'lsa sababini ko'rsatish, aks holda ogohlantirish/magnit ko'rsatkichi:
         if (!currentCanBuild && !string.IsNullOrEmpty(currentBlockReason))
         {
@@ -1954,27 +1955,47 @@ public class IslandBaseBuildingSystem : MonoBehaviour
         }
         else if (currentIsSnapped)
         {
-            GUI.Label(new Rect((Screen.width - 340f) * 0.5f, Screen.height * 0.54f, 340f, 26f),
-                Loc.T("🧲 MAGNIT ULANDI! (Chap Klik — Qurish)", "🧲 SNAPPED! (LMB — Build)", "🧲 ПРИМАГНИЧЕНО! (ЛКМ — Строить)"), snapStyle);
+            string snapMsg = isMobBuild
+                ? Loc.T("🧲 MAGNIT ULANDI! ✅ QURISH ni bosing", "🧲 SNAPPED! Tap ✅ BUILD", "🧲 ПРИМАГНИЧЕНО! Нажмите ✅")
+                : Loc.T("🧲 MAGNIT ULANDI! (Chap Klik — Qurish)", "🧲 SNAPPED! (LMB — Build)", "🧲 ПРИМАГНИЧЕНО! (ЛКМ — Строить)");
+            GUI.Label(new Rect((Screen.width - 380f) * 0.5f, Screen.height * 0.54f, 380f, 26f), snapMsg, snapStyle);
         }
         else if (aimedDemolishPiece != null)
         {
-            GUI.Label(new Rect((Screen.width - 420f) * 0.5f, Screen.height * 0.54f, 420f, 26f),
-                Loc.T($"<color=#FFD700>♻️ [G] yoki O'ng Klik — Buzish (+{aimedDemolishPiece.woodRefund} Yog'och)</color>",
-                      $"<color=#FFD700>♻️ [G] or RMB — Dismantle (+{aimedDemolishPiece.woodRefund} Wood)</color>",
-                      $"<color=#FFD700>♻️ [G] или ПКМ — Разобрать (+{aimedDemolishPiece.woodRefund} Дерева)</color>"), snapStyle);
+            string demMsg = isMobBuild
+                ? Loc.T($"<color=#FFD700>♻️ 🗑 BUZISH (+{aimedDemolishPiece.woodRefund} Yog'och)</color>",
+                        $"<color=#FFD700>♻️ 🗑 DISMANTLE (+{aimedDemolishPiece.woodRefund} Wood)</color>",
+                        $"<color=#FFD700>♻️ 🗑 РАЗОБРАТЬ (+{aimedDemolishPiece.woodRefund} Дерева)</color>")
+                : Loc.T($"<color=#FFD700>♻️ [G] yoki O'ng Klik — Buzish (+{aimedDemolishPiece.woodRefund} Yog'och)</color>",
+                        $"<color=#FFD700>♻️ [G] or RMB — Dismantle (+{aimedDemolishPiece.woodRefund} Wood)</color>",
+                        $"<color=#FFD700>♻️ [G] или ПКМ — Разобрать (+{aimedDemolishPiece.woodRefund} Дерева)</color>");
+            GUI.Label(new Rect((Screen.width - 420f) * 0.5f, Screen.height * 0.54f, 420f, 26f), demMsg, snapStyle);
         }
 
         int sel = (int)selectedPiece;
         int cost = PieceWoodCosts[sel];
         string woodCol = player.woodCount >= cost ? "#7CFC00" : "#FF5555";
+        string pieceLocName = GetLocalizedPieceName(sel);
+
+        if (isMobBuild)
+        {
+            float mw = Mathf.Min(Screen.width - 60f, 620f);
+            float my = (Screen.height - Screen.safeArea.yMax) + 64f * Mathf.Clamp(Screen.height / 540f, 0.90f, 2.20f);
+            Rect mr = new Rect((Screen.width - mw) * 0.5f, my, mw, 32f);
+            GUI.DrawTexture(mr, barBgTex);
+            string mobLine = Loc.T(
+                $"🔨 <color=#FFD700>{pieceLocName}</color> ({cost} Yog'och)  |  Sizda: <color={woodCol}>🪵 {player.woodCount}</color>",
+                $"🔨 <color=#FFD700>{pieceLocName}</color> ({cost} Wood)  |  Bag: <color={woodCol}>🪵 {player.woodCount}</color>",
+                $"🔨 <color=#FFD700>{pieceLocName}</color> ({cost} Дерева)  |  У вас: <color={woodCol}>🪵 {player.woodCount}</color>");
+            GUI.Label(mr, mobLine, barStyle);
+            return;
+        }
 
         float w = Mathf.Min(Screen.width - 30f, 1100f);
         float h = 58f;
         Rect r = new Rect((Screen.width - w) * 0.5f, Screen.height - h - 16f, w, h);
         GUI.DrawTexture(r, barBgTex);
 
-        string pieceLocName = GetLocalizedPieceName(sel);
         string line1 = Loc.T(
             $"🔨 <b>QURILISH REJIMI [Z]</b>  |  Tanlangan: <color=#FFD700>{pieceLocName}</color> ({cost} Yog'och)  |  Sizda: <color={woodCol}>🪵 {player.woodCount} ta</color>",
             $"🔨 <b>BUILD MODE [Z]</b>  |  Selected: <color=#FFD700>{pieceLocName}</color> ({cost} Wood)  |  In Bag: <color={woodCol}>🪵 {player.woodCount}</color>",
