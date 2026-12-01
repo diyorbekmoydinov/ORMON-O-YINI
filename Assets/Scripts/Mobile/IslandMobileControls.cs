@@ -1,8 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 /// <summary>
 /// Android Sensorli Boshqaruv (Virtual Joystick + Sensorli Qarash + Harakat/Qurish Tugmalari).
@@ -153,7 +150,8 @@ public class IslandMobileControls : MonoBehaviour
     {
         bool f8Pressed = false;
 #if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame) f8Pressed = true;
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.f8Key.wasPressedThisFrame) f8Pressed = true;
 #endif
         if (Input.GetKeyDown(KeyCode.F8)) f8Pressed = true;
         if (f8Pressed) ToggleMobileMode();
