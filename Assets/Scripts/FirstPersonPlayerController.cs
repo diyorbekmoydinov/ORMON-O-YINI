@@ -1447,7 +1447,10 @@ public class FirstPersonPlayerController : MonoBehaviour
             }
 
             velocity.y = verticalSwim;
-            controller.Move((swimDir * swimSpeed + Vector3.up * velocity.y) * Time.deltaTime);
+            if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
+            {
+                controller.Move((swimDir * swimSpeed + Vector3.up * velocity.y) * Time.deltaTime);
+            }
 
             // Agar suzish paytida sohil qirg'og'iga yetib kelinsa, darhol quruqlikka chiqish:
             if (controller.isGrounded && transform.position.y > waterLevel - 1.30f)
@@ -1645,7 +1648,7 @@ public class FirstPersonPlayerController : MonoBehaviour
         // Zinapoyalardan tutilmasdan, qotib qolmasdan ravon chiqish uchun yagona harakat vektori:
         Vector3 prevWorldPos = transform.position;
         Vector3 finalMove = (move * speed) + velocity;
-        if (controller != null && controller.enabled)
+        if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
         {
             controller.Move(finalMove * Time.deltaTime);
             ClampPositionToDryBeach();
@@ -1781,7 +1784,7 @@ public class FirstPersonPlayerController : MonoBehaviour
         {
             Vector3 inland = GetInlandDirection(pos);
             if (ShipwreckIntroManager.SampleIslandElevation(pos.x + inland.x * 6f, pos.z + inland.z * 6f) > groundY &&
-                controller != null && controller.enabled)
+                controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
             {
                 velocity.x = 0f;
                 velocity.z = 0f;

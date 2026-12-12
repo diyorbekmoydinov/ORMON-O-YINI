@@ -49,9 +49,13 @@ public class IslandMobileControls : MonoBehaviour
     private Vector2 joystickCurrentGui;
     private Vector2 lastLookGuiPos;
 
-    private readonly List<TouchBtn> buttons = new List<TouchBtn>(16);
+    private readonly List<TouchBtn> buttons = new List<TouchBtn>(18);
     private readonly List<Rect> externalRects = new List<Rect>(8);
     private readonly List<Vector2> frameTapPositions = new List<Vector2>(8);
+    private TouchBtn clockToggleBtn;
+    private TouchBtn healQuickBtn;
+    private float clockRefreshTimer;
+    private int lastShownHerbs = -1;
     private bool prevBuildModeLayout;
     private int prevScreenW;
     private int prevScreenH;
@@ -154,7 +158,12 @@ public class IslandMobileControls : MonoBehaviour
     public static string CleanMobileText(string text)
     {
         if (!IsMobileUIActive || string.IsNullOrEmpty(text) || text.IndexOf('[') < 0) return text;
-        string cleaned = text;
+        string cleaned = text
+            .Replace("[E] bilan", "OLISH bilan")
+            .Replace("[C] bilan", "O'TIR bilan")
+            .Replace("[F] bilan", "SAKRA bilan")
+            .Replace("[Q] bilan", "Shifo bilan")
+            .Replace("[T]", "OLOV");
         for (int i = 0; i < PcHintTokens.Length; i++)
         {
             if (cleaned.IndexOf(PcHintTokens[i], StringComparison.Ordinal) >= 0)
@@ -272,6 +281,10 @@ public class IslandMobileControls : MonoBehaviour
         prevScreenW = Screen.width;
         prevScreenH = Screen.height;
         buttons.Clear();
+        clockToggleBtn = null;
+        healQuickBtn = null;
+        clockRefreshTimer = 0f;
+        lastShownHerbs = -1;
 
         float u = GetUiScale();
         Rect safe = Screen.safeArea;
@@ -281,6 +294,18 @@ public class IslandMobileControls : MonoBehaviour
 
         float rightEdge = Screen.width - safeRight;
         float bottomEdge = Screen.height - safeBottom;
+
+        // 0. Yuqori chapda jonli Soat + 1-bosishda Qorong'u Tun (Zombilar!) / Kunduz tugmasi:
+        float vitalsBottomY = (Screen.height - safe.yMax) + 12f + 98f + 6f;
+        clockToggleBtn = new TouchBtn
+        {
+            rect = new Rect(safe.x + 14f, vitalsBottomY, 250f, 34f),
+            label = "☀️ 13:30  |  🌙 Tun",
+            color = new Color(0.10f, 0.16f, 0.28f, 0.86f),
+            isCircle = false,
+            onTap = () => DayNightAtmosphereController.Instance?.ToggleDayNight()
+        };
+        buttons.Add(clockToggleBtn);
 
         // 1. Yuqori o'ng tezkor tugmalar (Sumka, Yasash, Xarita, Online, Mic, Pauza):
         float topW = 64f * u;
@@ -340,6 +365,15 @@ public class IslandMobileControls : MonoBehaviour
                 () => FirstPersonPlayerController.Instance?.ToggleTorch());
             AddRectButton(rightEdge - smallW * 3f - 16f * u, rowY, smallW, smallH, "🗑 Ot", new Color(0.28f, 0.16f, 0.16f, 0.84f),
                 () => dropQueued = true);
+            healQuickBtn = new TouchBtn
+            {
+                rect = new Rect(rightEdge - smallW * 4f - 24f * u, rowY, smallW, smallH),
+                label = "🌿 Shifo",
+                color = new Color(0.14f, 0.34f, 0.18f, 0.82f),
+                isCircle = false,
+                onTap = () => IslandSurvivalDirector.Instance?.UseHealingHerb()
+            };
+            buttons.Add(healQuickBtn);
         }
     }
 
@@ -364,6 +398,41 @@ public class IslandMobileControls : MonoBehaviour
         bool micMuted = IslandVoiceChat.Instance == null || IslandVoiceChat.Instance.IsMuted;
         bool micTalking = IslandVoiceChat.Instance != null && IslandVoiceChat.Instance.IsTransmitting;
         bool canInteract = FirstPersonPlayerController.Instance != null && FirstPersonPlayerController.Instance.HasActiveInteraction;
+
+        if (clockToggleBtn != null)
+        {
+            clockRefreshTimer -= Time.unscaledDeltaTime;
+            if (clockRefreshTimer <= 0f)
+            {
+                clockRefreshTimer = 0.5f;
+                var dn = DayNightAtmosphereController.Instance;
+                if (dn != null)
+                {
+                    int hr = Mathf.FloorToInt(dn.timeOfDay);
+                    int mn = Mathf.FloorToInt((dn.timeOfDay - hr) * 60f);
+                    bool night = dn.IsNight;
+                    clockToggleBtn.label = night
+                        ? $"🌙 {hr:00}:{mn:00}  |  ☀️ Kun"
+                        : $"☀️ {hr:00}:{mn:00}  |  🌙 Tun";
+                    clockToggleBtn.color = night
+                        ? new Color(0.10f, 0.12f, 0.32f, 0.90f)
+                        : new Color(0.18f, 0.22f, 0.14f, 0.84f);
+                }
+            }
+        }
+
+        if (healQuickBtn != null && FirstPersonPlayerController.Instance != null)
+        {
+            int herbs = FirstPersonPlayerController.Instance.healingHerbs;
+            if (herbs != lastShownHerbs)
+            {
+                lastShownHerbs = herbs;
+                healQuickBtn.label = herbs > 0 ? $"🌿 {herbs}" : "🌿 Shifo";
+                healQuickBtn.color = herbs > 0
+                    ? new Color(0.14f, 0.44f, 0.20f, 0.88f)
+                    : new Color(0.16f, 0.18f, 0.20f, 0.65f);
+            }
+        }
 
         for (int i = 0; i < buttons.Count; i++)
         {

@@ -15,10 +15,10 @@ public class DayNightAtmosphereController : MonoBehaviour
 
     [Header("Vaqt Sozlamalari")]
     [Range(0f, 24f)]
-    public float timeOfDay = 7.5f; // O'yin boshlanishi: 07:30 (yorug' tong)
-    public float dayDurationInSeconds = 2340f;
-    public float daytimeRealSeconds = 1920f;  // Kunduz: to'liq 32 daqiqa! (05:30 -> 19:30)
-    public float nighttimeRealSeconds = 420f; // Kechki tun: 7 daqiqa
+    public float timeOfDay = 13.5f; // O'yin boshlanishi: 13:30 (tushdan keyin — ~3.5 daqiqada qorong'u tun tushadi!)
+    public float dayDurationInSeconds = 660f;
+    public float daytimeRealSeconds = 420f;   // Kunduz: 7 daqiqa (05:30 -> 19:30)
+    public float nighttimeRealSeconds = 240f; // Qorong'u tun (Zombilar): 4 daqiqa
     public bool isTimeFlowing = true;
 
     [Header("Yorug'lik Manbalari")]
@@ -67,10 +67,10 @@ public class DayNightAtmosphereController : MonoBehaviour
 
     void Start()
     {
-        // Sahna Inspectoridagi eski qiymatlar o'yinni qisqartirib qo'ymasligi uchun uzoq kunduzgi vaqtni o'rnatamiz:
-        timeOfDay = 7.5f;             // 07:30 — yorug' quyoshli tong (oldinda ~27.5 daqiqa to'liq kunduz!)
-        daytimeRealSeconds = 1920f;   // Har bir to'liq kunduz = 32 daqiqa
-        nighttimeRealSeconds = 420f;  // Har bir tun = 7 daqiqa
+        // Qiziqarli va muvozanatli omon qolish ritmi (7 daq kunduz / 4 daq zombili qorong'u tun):
+        timeOfDay = 13.5f;            // 13:30 — yorug' kun (2 daq da oltin shom, ~3.5 daq da qorong'u tun!)
+        daytimeRealSeconds = 420f;    // Har bir to'liq kunduz = 7 daqiqa
+        nighttimeRealSeconds = 240f;  // Har bir qorong'u tun = 4 daqiqa
         dayDurationInSeconds = daytimeRealSeconds + nighttimeRealSeconds;
 
         FindSunLight();
@@ -109,6 +109,12 @@ public class DayNightAtmosphereController : MonoBehaviour
         }
 
         // 2. Tezkor Boshqaruv Tugmalari:
+        // [N] — Darhol Qorong'u Tun (Zombilar!) yoki Kunduzga o'tish:
+        if (!IslandDemoMenuManager.IsMenuOpen && !IslandMultiplayerUI.IsOpen && Input.GetKeyDown(KeyCode.N))
+        {
+            ToggleDayNight();
+        }
+
         // [+] va [-] — Vaqt tezligini sozlash (bevosita kunduz/tun davomiyligini o'zgartiradi):
         if (Input.GetKeyDown(KeyCode.KeypadPlus) || Input.GetKeyDown(KeyCode.Equals))
         {
@@ -276,14 +282,14 @@ public class DayNightAtmosphereController : MonoBehaviour
             // 19:5 - 05.5: Qorong'u Zulmatli Tun (True Dark Moonlit Night)
             else
             {
-                sunLight.color = new Color(0.25f, 0.42f, 0.72f);
-                sunLight.intensity = 0.085f;
-                RenderSettings.ambientSkyColor = new Color(0.06f, 0.09f, 0.17f);
-                RenderSettings.ambientEquatorColor = new Color(0.045f, 0.065f, 0.12f);
-                RenderSettings.ambientGroundColor = new Color(0.02f, 0.025f, 0.04f);
+                sunLight.color = new Color(0.22f, 0.36f, 0.68f);
+                sunLight.intensity = 0.065f;
+                RenderSettings.ambientSkyColor = new Color(0.045f, 0.07f, 0.14f);
+                RenderSettings.ambientEquatorColor = new Color(0.032f, 0.048f, 0.095f);
+                RenderSettings.ambientGroundColor = new Color(0.015f, 0.02f, 0.032f);
                 RenderSettings.ambientLight = RenderSettings.ambientEquatorColor;
-                RenderSettings.ambientIntensity = 0.18f;
-                RenderSettings.reflectionIntensity = 0.10f;
+                RenderSettings.ambientIntensity = 0.14f;
+                RenderSettings.reflectionIntensity = 0.08f;
             }
         }
 
@@ -384,7 +390,7 @@ public class DayNightAtmosphereController : MonoBehaviour
         if (runtimeSkybox == null) InitRuntimeSkybox();
         if (runtimeSkybox == null) return;
 
-        float exp = IsNight ? 0.24f : origExposure;
+        float exp = IsNight ? 0.16f : origExposure;
         Color tint = (IslandSurvivalVitals.IsBloodMoonActive && IsNight)
             ? new Color(0.45f, 0.12f, 0.12f, 1f)
             : origSkyTint;

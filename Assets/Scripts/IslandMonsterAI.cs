@@ -408,7 +408,7 @@ public class IslandMonsterAI : MonoBehaviour
 
     void ApplyGravity()
     {
-        if (controller != null && controller.enabled)
+        if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
         {
             // Barqaror tortish kuchi:
             float grav = controller.isGrounded ? -4.5f : -15.0f;
@@ -536,7 +536,10 @@ public class IslandMonsterAI : MonoBehaviour
                 Vector3 exitDir = (transform.position - IslandHermitCamp.Instance.houseTransform.position);
                 exitDir.y = 0f;
                 if (exitDir.sqrMagnitude < 0.1f) exitDir = IslandHermitCamp.Instance.houseTransform.forward;
-                controller.Move(exitDir.normalized * 5.0f * Time.deltaTime);
+                if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
+                {
+                    controller.Move(exitDir.normalized * 5.0f * Time.deltaTime);
+                }
                 PlayAnimation(walkAnimName, 0.15f);
                 return;
             }
@@ -700,7 +703,10 @@ public class IslandMonsterAI : MonoBehaviour
         fleeDirection = fleeDirection.normalized;
 
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(fleeDirection), 200f * Time.deltaTime);
-        controller.Move(fleeDirection * patrolSpeed * 1.4f * Time.deltaTime);
+        if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
+        {
+            controller.Move(fleeDirection * patrolSpeed * 1.4f * Time.deltaTime);
+        }
         PlayAnimation(walkAnimName, 0.15f);
     }
 
@@ -1081,7 +1087,7 @@ public class IslandMonsterAI : MonoBehaviour
 
     private void MoveMonsterSafely(Vector3 motion)
     {
-        if (controller == null || !controller.enabled) return;
+        if (controller == null || !controller.enabled || !controller.gameObject.activeInHierarchy) return;
         Vector3 flatDir = new Vector3(motion.x, 0f, motion.z);
         if (flatDir.sqrMagnitude > 0.00001f && IslandBaseBuildingSystem.Instance != null)
         {
@@ -1097,7 +1103,7 @@ public class IslandMonsterAI : MonoBehaviour
     private bool PushOutOfPlayerHouseIfInside()
     {
         IslandBaseBuildingSystem bld = IslandBaseBuildingSystem.Instance;
-        if (bld == null || controller == null || !controller.enabled) return false;
+        if (bld == null || controller == null || !controller.enabled || !controller.gameObject.activeInHierarchy) return false;
         if (!bld.IsPointInsidePlayerHouse(transform.position, 0.35f)) return false;
 
         if (currentState == MonsterState.Attack) currentState = MonsterState.Chase;

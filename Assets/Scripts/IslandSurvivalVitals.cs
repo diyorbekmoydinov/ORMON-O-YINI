@@ -52,6 +52,7 @@ public class IslandSurvivalVitals : MonoBehaviour
     private int cachedHudBagCap = -1;
     private string cachedHudBagStr = "0/0";
     private int cachedDogStripLang = -1;
+    private bool cachedDogStripMobile = false;
     private string cachedDogStripStr = "";
 
     private static string[] BuildPercentStrings()
@@ -585,13 +586,14 @@ public class IslandSurvivalVitals : MonoBehaviour
         if (dogFollowing)
         {
             int curLang = (int)Loc.CurrentLanguage;
-            if (curLang != cachedDogStripLang)
+            if (curLang != cachedDogStripLang || isMobileUi != cachedDogStripMobile)
             {
                 cachedDogStripLang = curLang;
+                cachedDogStripMobile = isMobileUi;
                 string who = Loc.T("Bo'ron (Hamroh)", "Storm (Companion)", "Буря (Спутник)");
                 cachedDogStripStr = isMobileUi ? $"🐶 {who}" : $"🐶 [K] {who}";
             }
-            float sqY = isMobileUi ? vitalsRect.yMax + 4f : vitalsRect.y - 26f;
+            float sqY = isMobileUi ? vitalsRect.yMax + 46f : vitalsRect.y - 26f;
             Rect sqRect = new Rect(vitalsRect.x, sqY, vitalsRect.width, 22f);
             GUI.DrawTexture(sqRect, hudHintBgTex);
             GUI.DrawTexture(new Rect(sqRect.x, sqRect.y, sqRect.width, 1f), hudBorderTex);

@@ -97,10 +97,11 @@ public class IslandSurvivalDirector : MonoBehaviour
         // KECHKI PAYT O'YINCHI QAYERDA BO'LSA, ZOMBILAR AYNAN O'SHA YERDA PAYDO BO'LADI:
         if (isNight && !player.isOnShipDeck && !HermitIntroCinematic.isCinematicPlaying)
         {
-            // Tunda Oqsoqol uyi atrofida oddiy zombilar bosqini:
+            // Tunda Oqsoqol uyi atrofida oddiy zombilar bosqini va o'yinchi yonida tezkor paydo bo'lish:
             if (!hasNightRaidSpawnedTonight)
             {
                 hasNightRaidSpawnedTonight = true;
+                nightSpawnTimer = 1.5f;
                 SpawnNightZombieRaid(Terrain.activeTerrain);
             }
 
@@ -364,7 +365,8 @@ public class IslandSurvivalDirector : MonoBehaviour
             }
         }
 
-        int desiredNearby = 10; // Kechki payt o'yinchi yonida ko'proq mahluq bo'lsin (avval 5)
+        int desiredNearby = Application.isMobilePlatform ? 6 : 10; // Telefonda 60 FPS uchun muvozanatli, PC da 10 ta
+        int maxTotalMonsters = Application.isMobilePlatform ? 24 : 42;
         int toPlace = Mathf.Clamp(desiredNearby - nearbyCount, 0, 5); // Bir marta max 5 ta (avval 3)
         if (toPlace <= 0) return;
 
@@ -385,7 +387,7 @@ public class IslandSurvivalDirector : MonoBehaviour
                 if (cc != null) cc.enabled = true;
                 placed++;
             }
-            else if (all.Count < 42)
+            else if (all.Count < maxTotalMonsters)
             {
                 if (SpawnSingleZombieAt(t, spawnPos) != null) placed++;
             }
