@@ -177,6 +177,8 @@ public class IslandRealismEnhancer : MonoBehaviour
                 {
                     if (allBillboards[i] != null) allBillboards[i].enabled = false;
                 }
+                GameObject oldGrass = GameObject.Find("Orol_Yashil_Maysalar");
+                if (oldGrass != null) oldGrass.SetActive(false);
                 FixAllSceneFoliageMaterials();
                 EnsureAllSceneTreesHaveColliders();
                 deferredInitStage = 4;
@@ -184,40 +186,90 @@ public class IslandRealismEnhancer : MonoBehaviour
         }
     }
 
+    private static bool IsForestContainer(Transform t)
+    {
+        if (t == null) return true;
+        if (t.childCount > 12) return true;
+        string n = t.name;
+        return n.IndexOf("Ormoni_Daraxtlar", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Tabiat_Zonalari", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Tabiat_Zonasi_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Tog_Ormoni_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Hayvon_Yashash_Ormoni_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Sohil_Qoyalari_", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private void EnsureAllSceneTreesHaveColliders()
     {
         ChoppableTree[] choppable = FindObjectsByType<ChoppableTree>(FindObjectsInactive.Include);
+        var checkedRoots = new HashSet<GameObject>();
         for (int i = 0; i < choppable.Length; i++)
         {
-            if (choppable[i] != null)
+            if (choppable[i] == null) continue;
+            GameObject go = choppable[i].gameObject;
+            if (IsForestContainer(go.transform))
             {
-                ChoppableTree.EnsureSolidTrunkCollider(choppable[i].gameObject);
+                Destroy(choppable[i]);
+                continue;
+            }
+            checkedRoots.Add(go);
+            ChoppableTree.EnsureSolidTrunkCollider(go);
+        }
+
+        // Orol_Ormoni_Daraxtlar ichidagi har bir daraxtning alohida ChoppableTree va CapsuleCollider ini kafolatlash:
+        GameObject mainForest = GameObject.Find("Orol_Ormoni_Daraxtlar");
+        if (mainForest != null)
+        {
+            ChoppableTree strayContainerChop = mainForest.GetComponent<ChoppableTree>();
+            if (strayContainerChop != null) Destroy(strayContainerChop);
+
+            int cc = mainForest.transform.childCount;
+            for (int i = 0; i < cc; i++)
+            {
+                Transform child = mainForest.transform.GetChild(i);
+                if (child == null) continue;
+                GameObject treeGo = child.gameObject;
+                if (!checkedRoots.Add(treeGo)) continue;
+
+                string lowName = treeGo.name.ToLowerInvariant();
+                if (!lowName.Contains("bush") && !lowName.Contains("shrub") && !lowName.Contains("flower") &&
+                    !lowName.Contains("fern") && !lowName.Contains("stump") && !lowName.Contains("tonka") &&
+                    !lowName.Contains("log") && !lowName.Contains("grass"))
+                {
+                    if (treeGo.GetComponent<ChoppableTree>() == null) treeGo.AddComponent<ChoppableTree>();
+                    ChoppableTree.EnsureSolidTrunkCollider(treeGo);
+                }
             }
         }
 
-        // Sahnada oldindan qo'yilgan ulkan daraxtlarning barchasi qattiq to'siq bo'lishini ta'minlash:
+        // Sahnada oldindan qo'yilgan va alohida turgan barcha daraxtlar ham kesiladigan va qattiq bo'lishini ta'minlash:
         MeshRenderer[] renderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include);
-        var checkedRoots = new HashSet<GameObject>();
         for (int i = 0; i < renderers.Length; i++)
         {
             MeshRenderer mr = renderers[i];
             if (mr == null) continue;
             string n = mr.gameObject.name;
             Transform root = mr.transform;
-            if (root.parent != null && (root.parent.name.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        root.parent.name.IndexOf("Daraxt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        root.parent.name.IndexOf("Jungle", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        root.parent.name.IndexOf("Oak", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        root.parent.name.IndexOf("Pine", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            if (root.parent != null && !IsForestContainer(root.parent) &&
+                (root.parent.name.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Daraxt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Jungle", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Oak", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Pine", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Spruce", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 root.parent.name.IndexOf("Oaky", System.StringComparison.OrdinalIgnoreCase) >= 0))
             {
                 root = root.parent;
                 n = root.name;
             }
 
+            if (IsForestContainer(root)) continue;
+
             if (n.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) < 0 &&
                 n.IndexOf("Daraxt", System.StringComparison.OrdinalIgnoreCase) < 0 &&
                 n.IndexOf("TallJungle", System.StringComparison.OrdinalIgnoreCase) < 0 &&
                 n.IndexOf("Plane_Tree", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                n.IndexOf("Spruce", System.StringComparison.OrdinalIgnoreCase) < 0 &&
                 n.IndexOf("Oaky", System.StringComparison.OrdinalIgnoreCase) < 0)
             {
                 continue;
@@ -235,8 +287,8 @@ public class IslandRealismEnhancer : MonoBehaviour
                 }
             }
 
-            Collider existingCol = root.GetComponentInChildren<Collider>();
-            if (existingCol == null || existingCol.isTrigger)
+            Collider existingCol = root.GetComponentInChildren<Collider>(true);
+            if (existingCol == null || existingCol.isTrigger || !existingCol.enabled)
             {
                 ChoppableTree.EnsureSolidTrunkCollider(root.gameObject);
             }
@@ -349,10 +401,10 @@ public class IslandRealismEnhancer : MonoBehaviour
         float zeroWaterNorm = Mathf.Clamp01((0f - tPos.y) / Mathf.Max(1f, tSize.y));
         float deepOceanNorm = Mathf.Clamp01((-4.8f - tPos.y) / Mathf.Max(1f, tSize.y));
 
-        // Kema halokati sohili (788, 1075) va oqsoqol sohili tabiiy saqlanadi:
+        // Kema halokati sohili (788, 1075) va atrofidagi yashil sohil o'tloqlari to'liq quruq saqlanadi:
         Vector2 shipwreckBeach = new Vector2(788f, 1075f);
 
-        float marginOuter = 175f;
+        float marginOuter = 68f;
         for (int iz = 0; iz < res; iz++)
         {
             float wz = tPos.z + (iz / (float)(res - 1)) * tSize.z;
@@ -364,34 +416,33 @@ public class IslandRealismEnhancer : MonoBehaviour
                 float distX = Mathf.Min(wx - tPos.x, (tPos.x + tSize.x) - wx);
 
                 float edgeDist = Mathf.Min(distX, distZ);
-                if (edgeDist > marginOuter + 45f) continue;
+                if (edgeDist > marginOuter + 28f) continue;
 
                 float curH = heights[iz, ix];
                 if (curH <= deepOceanNorm) continue;
 
-                // Egri chiziqli tabiiy ko'rfaz va yarimorollar uchun Perlin to'lqini:
-                float waveNoise = (Mathf.PerlinNoise(wx * 0.0045f + 13.7f, wz * 0.0045f + 29.1f) - 0.5f) * 76f;
-                float effectiveMargin = marginOuter + waveNoise;
+                // Egri chiziqli tabiiy ko'rfaz va yarimorollar uchun Perlin to'lqini (faqat eng tashqi chetda):
+                float waveNoise = (Mathf.PerlinNoise(wx * 0.0045f + 13.7f, wz * 0.0045f + 29.1f) - 0.5f) * 44f;
+                float effectiveMargin = Mathf.Clamp(marginOuter + waveNoise, 36f, 92f);
 
-                // Kemaga yaqin quruq sohil (95m radius) buzilmasin:
+                // Kemaga va sohil o'tloqlariga yaqin quruq hudud (240m radius) aslo suv ostiga tushmasin:
                 float beachDist = Vector2.Distance(new Vector2(wx, wz), shipwreckBeach);
-                if (beachDist < 95f) continue;
-                float beachProtect = Mathf.Clamp01((beachDist - 95f) / 70f);
+                if (beachDist < 240f) continue;
+                float beachProtect = Mathf.Clamp01((beachDist - 240f) / 90f);
 
                 if (edgeDist < effectiveMargin)
                 {
-                    float t = Mathf.Clamp01(edgeDist / Mathf.Max(30f, effectiveMargin));
+                    float t = Mathf.Clamp01(edgeDist / Mathf.Max(24f, effectiveMargin));
                     float smoothT = t * t * (3f - 2f * t);
                     float tapered = Mathf.Lerp(deepOceanNorm, curH, smoothT);
-                    // Chetdagi oxirgi 25m har doim suv ostiga tushsin:
-                    float outerFade = Mathf.Clamp01((edgeDist - 18f) / 38f);
+                    // Chetdagi oxirgi 16m har doim suv ostiga silliq tushsin:
+                    float outerFade = Mathf.Clamp01((edgeDist - 10f) / 22f);
                     tapered = Mathf.Lerp(deepOceanNorm, tapered, outerFade);
 
-                    // Asosiy kichik do'ngliklar suv sathidan silliq tushsin:
                     float blended = Mathf.Lerp(curH, Mathf.Min(curH, tapered), beachProtect);
                     heights[iz, ix] = blended;
                 }
-                else if (curH > zeroWaterNorm && edgeDist < 55f)
+                else if (curH > zeroWaterNorm && edgeDist < 18f)
                 {
                     heights[iz, ix] = deepOceanNorm;
                 }
@@ -1291,10 +1342,6 @@ public class IslandRealismEnhancer : MonoBehaviour
         GameObject[] bushPrefabs = LoadValidPrefabs(
             "Assets/ForestVision/Optimized/ForestBush.prefab",
             "Assets/ForestVision/Optimized/Opt_Spring Bush.prefab",
-            "Assets/ForestVision/Optimized/Valley Fern Tree.prefab",
-            "Assets/ForestVision/Optimized/Opt_Flowers1.prefab",
-            "Assets/ForestVision/Terrain Painters/Fern 1.prefab",
-            "Assets/ForestVision/Terrain Painters/Fern 2.prefab",
             "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab"
         );
 
@@ -1446,7 +1493,7 @@ public class IslandRealismEnhancer : MonoBehaviour
                 if (pos.x < tPos.x + 6f || pos.x > tPos.x + tSize.x - 6f || pos.z < tPos.z + 6f || pos.z > tPos.z + tSize.z - 6f) continue;
 
                 float y = terrain.SampleHeight(pos) + tPos.y;
-                if (y < 2.8f) continue;
+                if (y < 6.5f) continue;
                 pos.y = y - 0.05f;
 
                 GameObject pref = bushPrefabs[Random.Range(0, bushPrefabs.Length)];

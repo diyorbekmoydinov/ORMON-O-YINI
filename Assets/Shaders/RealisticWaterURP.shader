@@ -209,6 +209,12 @@ Shader "Custom/RealisticWaterURP"
                     refractOffset = float2(0.0, 0.0);
                 }
 
+                // Quruqlik/sayoz chegarada depth aniqligi sabab suv quruq maysaga sizib chiqmasligi uchun:
+                if (waterDepth <= 0.015 && input.dampening < 0.05)
+                {
+                    discard;
+                }
+
                 float3 opaqueScene = SampleSceneColor(screenUV + refractOffset);
 
                 // 3. Chuqurlik bo'yicha rang yutilishi (Beer-Lambert: Sayoz Firuza -> Chuqur Okean -> Abyss):
@@ -288,10 +294,11 @@ Shader "Custom/RealisticWaterURP"
                 farSeaMist = farSeaMist * farSeaMist;
                 finalColor = lerp(finalColor, unity_FogColor.rgb, farSeaMist * 0.96);
 
-                float edgeFade = saturate(waterDepth * 3.8);
-                float finalAlpha = lerp(0.18, 0.98, saturate(edgeFade * (0.65 + 0.35 * depth01)));
-                finalAlpha = max(finalAlpha, totalFoam * 0.95 * saturate(waterDepth * 6.0));
-                finalAlpha = lerp(finalAlpha, 1.0, farSeaMist);
+                float edgeFade = smoothstep(0.02, 0.35, waterDepth);
+                float finalAlpha = lerp(0.0, 0.98, saturate(edgeFade * (0.65 + 0.35 * depth01)));
+                finalAlpha = max(finalAlpha, totalFoam * 0.92 * smoothstep(0.02, 0.20, waterDepth));
+                float mistAlphaWeight = (input.dampening > 0.05) ? farSeaMist : (farSeaMist * edgeFade);
+                finalAlpha = lerp(finalAlpha, 1.0, mistAlphaWeight);
 
                 return float4(finalColor, finalAlpha);
             }

@@ -54,6 +54,7 @@ public class RealisticOceanWater : MonoBehaviour
     private Material cachedOceanMat;
     private bool hasBumpMapProp = false;
     private bool hasBaseMapProp = false;
+    private bool usesGpuWaveShader = false;
     private static readonly int PropBumpMap = Shader.PropertyToID("_BumpMap");
     private static readonly int PropBaseMap = Shader.PropertyToID("_BaseMap");
     private static readonly float[] audioTestRadii = new float[] { 5f, 10f, 18f, 26f };
@@ -74,6 +75,7 @@ public class RealisticOceanWater : MonoBehaviour
     {
         if (Application.isPlaying && Instance != null && Instance != this)
         {
+            gameObject.SetActive(false);
             Destroy(gameObject);
             return;
         }
@@ -98,6 +100,7 @@ public class RealisticOceanWater : MonoBehaviour
         {
             hasBumpMapProp = cachedOceanMat.HasProperty(PropBumpMap);
             hasBaseMapProp = cachedOceanMat.HasProperty(PropBaseMap);
+            usesGpuWaveShader = cachedOceanMat.shader != null && cachedOceanMat.shader.name == "Custom/RealisticWaterURP";
             if (openOceanSkirtRenderer != null)
             {
                 openOceanSkirtRenderer.sharedMaterial = cachedOceanMat;
@@ -244,8 +247,8 @@ public class RealisticOceanWater : MonoBehaviour
             transform.position = Vector3.zero;
             transform.localScale = Vector3.one;
 
-            int nAngles = annularAngles;
-            int nRings = annularRings;
+            int nAngles = Mathf.Max(annularAngles, 96);
+            int nRings = Mathf.Max(annularRings, 52);
             int vertCount = (nAngles + 1) * (nRings + 1);
 
             baseVertices = new Vector3[vertCount];
@@ -259,11 +262,28 @@ public class RealisticOceanWater : MonoBehaviour
             Vector3 tPos = activeT != null ? activeT.transform.position : new Vector3(-1250f, -32f, -1250f);
             Vector3 tSize = activeT != null ? activeT.terrainData.size : new Vector3(2500f, 650f, 2500f);
 
-            // Vertices yaratish (Sohildan ufq sari silliq kengayuvchi to'r):
+            // Vertices yaratish (Orol qirg'og'i atrofida zich, keyin ufq sari kengayuvchi halqalar):
             for (int r = 0; r <= nRings; r++)
             {
-                float rFrac = (float)r / nRings;
-                float currentRadius = (r == 0) ? 0f : Mathf.Lerp(15.0f, oceanHorizonRadius, Mathf.Pow(rFrac, 1.9f));
+                float currentRadius;
+                if (r == 0)
+                {
+                    currentRadius = 0f;
+                }
+                else if (r <= 14)
+                {
+                    currentRadius = Mathf.Lerp(40f, 820f, r / 14f);
+                }
+                else if (r <= 38)
+                {
+                    // Qirg'oq chizig'i (820m .. 1660m) har ~35 metrda aniq kesiladi — suv o'tloqlarga kirmaydi!
+                    currentRadius = Mathf.Lerp(820f, 1660f, (r - 14f) / 24f);
+                }
+                else
+                {
+                    float farT = (r - 38f) / Mathf.Max(1f, nRings - 38f);
+                    currentRadius = Mathf.Lerp(1660f, oceanHorizonRadius, farT * farT);
+                }
 
                 for (int a = 0; a <= nAngles; a++)
                 {
@@ -287,24 +307,26 @@ public class RealisticOceanWater : MonoBehaviour
                     bool land = insideTerrainBounds && terrainY > 0.05f;
                     isLand[idx] = land;
 
-                    // To'lqin kuchi (Wave Dampening):
+                    // To'lqin kuchi (Wave Dampening) va quruqlikdagi suv chuqurligi:
+                    float vertY = baseWaterLevel;
                     if (land)
                     {
-                        // Quruqlikda to'lqin mutlaqo nol!
+                        // Quruqlikda to'lqin nol va vertex quruqlik tagiga tushiriladi (Android Z-fighting oldini oladi):
                         waveDampening[idx] = 0f;
+                        vertY = baseWaterLevel - Mathf.Clamp(terrainY * 0.75f, 0.18f, 6.0f);
                     }
-                    else if (terrainY <= -2.0f)
+                    else if (terrainY <= -3.5f)
                     {
                         // Ochiq chuqur okean
                         waveDampening[idx] = 1.0f;
                     }
                     else
                     {
-                        // Sohil qirg'og'i (-2m dan 0m gacha mayin so'nib boradi)
-                        waveDampening[idx] = Mathf.Clamp01(-terrainY / 2.0f);
+                        // Sayoz sohil qirg'og'i (-3.5m dan -0.35m gacha mayin so'nib boradi)
+                        waveDampening[idx] = Mathf.Clamp01((-terrainY - 0.35f) / 3.15f);
                     }
 
-                    baseVertices[idx] = new Vector3(vx, baseWaterLevel, vz);
+                    baseVertices[idx] = new Vector3(vx, vertY, vz);
                     dynamicVertices[idx] = baseVertices[idx];
                     colors[idx] = new Color(waveDampening[idx], 0f, 0f, 1f);
                     baseUvs[idx] = new Vector2(vx * 0.02f, vz * 0.02f);
@@ -541,18 +563,18 @@ public class RealisticOceanWater : MonoBehaviour
     /// </summary>
     public void SetIslandShoreMode()
     {
+        transform.position = Vector3.zero;
+        transform.localScale = Vector3.one;
         if (openOceanHorizonSkirt != null && openOceanHorizonSkirt.activeSelf)
         {
             openOceanHorizonSkirt.SetActive(false);
         }
-        if (currentMode == OceanMode.IslandShore && baseVertices != null) return;
-        currentMode = OceanMode.IslandShore;
-        transform.position = Vector3.zero;
-        transform.localScale = Vector3.one;
         if (outerHorizonPlane != null && outerHorizonPlane.activeSelf)
         {
             outerHorizonPlane.SetActive(false);
         }
+        if (currentMode == OceanMode.IslandShore && baseVertices != null) return;
+        currentMode = OceanMode.IslandShore;
         BuildWaveMesh();
     }
 
@@ -602,9 +624,10 @@ public class RealisticOceanWater : MonoBehaviour
 
         float t = Time.time * waveSpeed;
 
-        // CPU qotishini kamaytirish: o'yinchi dengizdan uzoqda (>90m) va pastlikda (<18m) bo'lsa vertex hisobini pauza qilish:
+        // CPU qotishini kamaytirish va ikki karra to'lqin (CPU+GPU) oldini olish:
+        // Custom/RealisticWaterURP shader allaqachon GPU da Gerstner to'lqinlarini hisoblaydi!
         waveUpdateTimer -= Time.deltaTime;
-        if (waveMesh != null && baseVertices != null && waveUpdateTimer <= 0f)
+        if (!usesGpuWaveShader && waveMesh != null && baseVertices != null && waveUpdateTimer <= 0f)
         {
             FirstPersonPlayerController fp = FirstPersonPlayerController.Instance;
             bool pauseFarInland = false;

@@ -256,6 +256,7 @@ public class ShipwreckIntroManager : MonoBehaviour
         EnsureRadialIslandAtRuntime();
 
         // 1. To'lqinli Okean Suvini yaratish yoki yangilash (10,000m x 10,000m bepoyon okean):
+        if (RealisticOceanWater.Instance != null) oceanObject = RealisticOceanWater.Instance.gameObject;
         if (oceanObject == null) oceanObject = GameObject.Find("Okean_Suvi");
 
         if (oceanObject == null)
@@ -313,7 +314,7 @@ public class ShipwreckIntroManager : MonoBehaviour
             foreach (Transform ch in shipObject.GetComponentsInChildren<Transform>(true))
             {
                 if (ch != null && (ch.name.Equals("Ropes", System.StringComparison.OrdinalIgnoreCase) ||
-                                   ch.name.Equals("Jib_back_sails", System.StringComparison.OrdinalIgnoreCase)))
+                                   ch.name.IndexOf("Jib_back_sails", System.StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     ch.gameObject.SetActive(false);
                 }
@@ -330,9 +331,16 @@ public class ShipwreckIntroManager : MonoBehaviour
             }
         }
 
-        // Boshlang'ich okean koordinatasini kema tagiga o'rnatish:
-        Vector3 initialCenter = (shipObject != null) ? shipObject.transform.position : ((player != null) ? player.transform.position : Vector3.zero);
-        oceanObject.transform.position = new Vector3(initialCenter.x, 0.0f, initialCenter.z);
+        // Boshlang'ich okean koordinatasi: Orol sohili rejimida doimo (0,0,0) da tursin, faqat ochiq okeanda kemaga ergashsin!
+        if (row.currentMode == RealisticOceanWater.OceanMode.OpenOceanVoyage)
+        {
+            Vector3 initialCenter = (shipObject != null) ? shipObject.transform.position : ((player != null) ? player.transform.position : Vector3.zero);
+            oceanObject.transform.position = new Vector3(initialCenter.x, 0.0f, initialCenter.z);
+        }
+        else
+        {
+            oceanObject.transform.position = Vector3.zero;
+        }
 
         SetupRainParticles();
     }
@@ -693,6 +701,10 @@ public class ShipwreckIntroManager : MonoBehaviour
         isCinematicPlaying = false;
         SetIslandVisualsHiddenForVoyage(false);
         UpdateBeachCoordinates();
+        if (RealisticOceanWater.Instance != null)
+        {
+            RealisticOceanWater.Instance.SetIslandShoreMode();
+        }
         if (shipObject != null)
         {
             shipObject.transform.position = beachShipPos;
@@ -2098,7 +2110,7 @@ public class ShipwreckIntroManager : MonoBehaviour
             activeTc.terrainData = activeT.terrainData;
             activeTc.enabled = true;
             activeT.drawInstanced = true;
-            activeT.heightmapPixelError = 10;
+            activeT.heightmapPixelError = 4;
             activeT.basemapDistance = 320f;
             activeT.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -2565,54 +2577,9 @@ public class ShipwreckIntroManager : MonoBehaviour
     /// </summary>
     public static void EnsureIslandGrassAtRuntime(Terrain terrain, Vector3 beachPos)
     {
-        if (terrain == null) return;
-        if (GameObject.Find("Orol_Yashil_Maysalar") != null) return;
-
-        string[] grassPaths = new string[]
-        {
-            "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_1.prefab",
-            "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_2.prefab",
-            "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_3.prefab",
-            "Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_4.prefab"
-        };
-
-        List<GameObject> grassPrefabs = new List<GameObject>();
-        foreach (string p in grassPaths)
-        {
-            GameObject gp = IslandAssetRegistry.Load<GameObject>(p);
-            if (gp != null) grassPrefabs.Add(gp);
-        }
-        if (grassPrefabs.Count == 0) return;
-
-        GameObject grassRoot = new GameObject("Orol_Yashil_Maysalar");
-        Vector3 campPos = (IslandHermitCamp.Instance != null) ? IslandHermitCamp.Instance.transform.position : (beachPos + new Vector3(-25f, 0f, -65f));
-
-        // 115 ta yengil, soyasiz 3D maysa tutamlarini kulba va o'rmon o'tloqlariga ekish (yuqori FPS!):
-        for (int i = 0; i < 115; i++)
-        {
-            Vector2 rnd = Random.insideUnitCircle * 95f;
-            Vector3 pos = campPos + new Vector3(rnd.x, 0f, rnd.y);
-
-            // Kulba ichiga maysa o'sib chiqmasligi uchun:
-            if (IslandHermitCamp.Instance != null && IslandHermitCamp.Instance.IsPointInsideHouse(pos)) continue;
-
-            float groundY = terrain.SampleHeight(pos) + terrain.transform.position.y;
-            if (groundY < 2.2f) continue; // Sohil qumi va suv ostida o'smaydi
-
-            pos.y = groundY - 0.03f;
-            GameObject gPrefab = grassPrefabs[i % grassPrefabs.Count];
-            GameObject grassObj = Instantiate(gPrefab, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), grassRoot.transform);
-            float s = Random.Range(1.0f, 1.65f);
-            grassObj.transform.localScale = new Vector3(s, s * Random.Range(0.95f, 1.25f), s);
-
-            // FPS qotmasligi uchun maysa soyalari va colliderlarini o'chiramiz:
-            foreach (var col in grassObj.GetComponentsInChildren<Collider>(true)) Destroy(col);
-            foreach (var r in grassObj.GetComponentsInChildren<Renderer>(true))
-            {
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = false;
-            }
-        }
+        GameObject existingGrass = GameObject.Find("Orol_Yashil_Maysalar");
+        if (existingGrass != null) existingGrass.SetActive(false);
+        return;
     }
 
     private static Terrain s_CleanedSeabedTerrain;

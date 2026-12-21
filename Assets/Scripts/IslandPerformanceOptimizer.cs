@@ -272,7 +272,7 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         }
         else
         {
-            t.heightmapPixelError = 6.0f;
+            t.heightmapPixelError = Application.isMobilePlatform ? 3.5f : 5.0f;
             t.basemapDistance = 260f;
             t.detailObjectDistance = 36f;
             t.treeDistance = 260f;
@@ -286,7 +286,16 @@ public class IslandPerformanceOptimizer : MonoBehaviour
         Camera mainCam = Camera.main;
         if (mainCam == null) return;
 
-        mainCam.farClipPlane = 4500f;
+        if (Application.isMobilePlatform)
+        {
+            // Android OpenGLES3 depth-bufer aniqligi uchun (suv quruq maysa ustiga chiqib ketmasligi uchun):
+            mainCam.nearClipPlane = 0.28f;
+            mainCam.farClipPlane = 3600f;
+        }
+        else
+        {
+            mainCam.farClipPlane = 4500f;
+        }
 
         UniversalAdditionalCameraData camData = mainCam.GetComponent<UniversalAdditionalCameraData>();
         if (camData == null) camData = mainCam.gameObject.AddComponent<UniversalAdditionalCameraData>();
