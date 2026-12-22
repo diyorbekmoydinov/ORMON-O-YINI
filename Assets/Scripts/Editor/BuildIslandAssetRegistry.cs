@@ -63,8 +63,10 @@ public class BuildIslandAssetRegistry : IPreprocessBuildWithReport
             Regex shaderFindRegex = new Regex(@"(?:Shader\.Find|TryGetShader)\s*\(\s*""([^""]+)""\s*\)", RegexOptions.Compiled);
             Regex findShaderArgsRegex = new Regex(@"FindShader\s*\(([^)]+)\)", RegexOptions.Compiled);
             Regex stringLiteralRegex = new Regex(@"""([^""]+)""", RegexOptions.Compiled);
-            foreach (string file in Directory.GetFiles(scriptsDir, "*.cs", SearchOption.TopDirectoryOnly))
+            foreach (string file in Directory.GetFiles(scriptsDir, "*.cs", SearchOption.AllDirectories))
             {
+                if (file.IndexOf(Path.DirectorySeparatorChar + "Editor" + Path.DirectorySeparatorChar, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
                 string content = File.ReadAllText(file);
                 foreach (Match m in pathRegex.Matches(content))
                 {
@@ -175,6 +177,87 @@ public class BuildIslandAssetRegistry : IPreprocessBuildWithReport
         EditorUtility.SetDirty(registry);
         AssetDatabase.SaveAssets();
         Debug.Log($"[BuildIslandAssetRegistry] Built registry with {registry.entries.Count} assets, {registry.avatars.Count} avatars, and {registry.shaders.Count} shaders for standalone EXE build.");
+    }
+
+    [MenuItem("Orol O'yini/🖥️ Kompyuter O'yini (.EXE) Chiqarish", false, 99)]
+    public static void BuildPcGameExeMenu()
+    {
+        BuildPcGameExeInternal(interactive: true);
+    }
+
+    public static void BuildPcGameExeBatch()
+    {
+        BuildPcGameExeInternal(interactive: false);
+    }
+
+    private static void BuildPcGameExeInternal(bool interactive)
+    {
+        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
+        {
+            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
+        }
+
+        RebuildRegistry();
+        PlayerSettings.productName = "Orolda Omon Qolish";
+        PlayerSettings.bundleVersion = "1.0.0-pc";
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        PlayerSettings.runInBackground = true;
+        AssetDatabase.SaveAssets();
+
+        string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "OroldaOmonQolish_PC"));
+        if (!Directory.Exists(outDir))
+        {
+            Directory.CreateDirectory(outDir);
+        }
+        string exePath = Path.Combine(outDir, "Orolda Omon Qolish.exe");
+
+        BuildPlayerOptions opts = new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/IslandSurvival.unity" },
+            locationPathName = exePath,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        };
+
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result == BuildResult.Succeeded)
+        {
+            foreach (string subDir in Directory.GetDirectories(outDir))
+            {
+                string folderName = Path.GetFileName(subDir);
+                if (folderName.EndsWith("_BackUpThisFolder_ButDontShipItWithYourGame", System.StringComparison.OrdinalIgnoreCase) ||
+                    folderName.EndsWith("_BurstDebugInformation_DoNotShip", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    try { Directory.Delete(subDir, true); } catch { }
+                }
+            }
+
+            double mb = report.summary.totalSize / (1024.0 * 1024.0);
+            Debug.Log($"[BuildPcGameExe] Build SUCCEEDED: {exePath} ({mb:F1} MB)");
+            if (interactive && !Application.isBatchMode)
+            {
+                EditorUtility.DisplayDialog(
+                    "Kompyuter O'yini (.EXE) Tayyor!",
+                    $"Kompyuter versiyasi muvaffaqiyatli yaratildi:\n{exePath}\nHajmi: {mb:F1} MB\n\nEndi bemalol ochib o'ynashingiz va video olishingiz mumkin!",
+                    "Ajoyib!");
+                EditorUtility.RevealInFinder(exePath);
+            }
+        }
+        else
+        {
+            Debug.LogError($"[BuildPcGameExe] Build FAILED: {report.summary.result}");
+            if (interactive && !Application.isBatchMode)
+            {
+                EditorUtility.DisplayDialog(
+                    "Build Xatoligi",
+                    $"Kompyuter build xato bilan tugadi: {report.summary.result}\nConsole oynasini tekshiring.",
+                    "Yopish");
+            }
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(1);
+            }
+        }
     }
 
     [MenuItem("Tools/Island/Build Windows Demo (.exe)")]

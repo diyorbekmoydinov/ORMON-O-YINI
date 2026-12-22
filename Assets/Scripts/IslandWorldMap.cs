@@ -272,6 +272,17 @@ public class IslandWorldMap : MonoBehaviour
         zoomLevel = 2.6f;
     }
 
+    private void FocusOnZombieHorrorZone()
+    {
+        if (IslandZombieHorrorZone.Instance != null && IslandZombieHorrorZone.Instance.ZoneReady)
+        {
+            Vector3 zc = IslandZombieHorrorZone.Instance.ZoneCenter;
+            panFocusPos = new Vector3(zc.x, 0f, zc.z);
+            SetWaypointAt(IslandZombieHorrorZone.Instance.EntranceGatePos);
+            zoomLevel = 3.2f;
+        }
+    }
+
     private void CenterOnPlayer(FirstPersonPlayerController player)
     {
         if (player == null) return;
@@ -661,6 +672,7 @@ public class IslandWorldMap : MonoBehaviour
         // Xarita yopiq paytida (ekranni toza saqlash — faqat tashlangan 📍 Lokatsiya bo'lsa ko'rinadi):
         if (!isMapOpen)
         {
+            if (IslandZombieHorrorZone.IsCinemaHudHidden) return;
             if (!player.isIntroCutsceneActive && hasWaypoint && !player.isOnShipDeck)
             {
                 Vector3 toWp = waypointWorldPos - player.transform.position;
@@ -731,6 +743,11 @@ public class IslandWorldMap : MonoBehaviour
             ResetFullIslandView();
         if (GUI.Button(new Rect(bx + 282f * ms, row2Y, 142f * ms, bh), Loc.T("🦌 Yovvoyi Hudud", "🦌 Wildlife Zone", "🦌 Дикая зона"), mapAccentBtnStyle))
             FocusOnWildlifeZone();
+        if (IslandZombieHorrorZone.Instance != null && IslandZombieHorrorZone.Instance.ZoneReady)
+        {
+            if (GUI.Button(new Rect(bx + 430f * ms, row2Y, 166f * ms, bh), Loc.T("💀 Zombilar Zonasi", "💀 Zombie Zone", "💀 Зона Зомби"), mapAccentBtnStyle))
+                FocusOnZombieHorrorZone();
+        }
         if (hasWaypoint && GUI.Button(new Rect(bx, row2Y + bh + gap, 178f * ms, bh), Loc.T("❌ Lokatsiyani O'chirish", "❌ Clear Waypoint", "❌ Убрать метку"), mapBtnStyle))
             ClearWaypoint();
 
@@ -782,6 +799,14 @@ public class IslandWorldMap : MonoBehaviour
         {
             float pulseShip = 11.5f + Mathf.Sin(Time.unscaledTime * 5.0f) * 2.5f;
             DrawMapMarker(mapRect, IslandMysteryAndFinale.Instance.rescueShipObj.transform.position, new Color(0.25f, 1.0f, 0.72f), pulseShip, Loc.T("🚢 Qutqaruv Kemasi", "🚢 Rescue Ship", "🚢 Спасат. корабль"));
+        }
+
+        // 5.8. LA'NATLANGAN ZOMBILAR ZONASI (Har doim xaritada ko'rinadi!):
+        if (IslandZombieHorrorZone.Instance != null && IslandZombieHorrorZone.Instance.ZoneReady)
+        {
+            float zPulse = 14.0f + Mathf.Sin(Time.unscaledTime * 5.2f) * 3.0f;
+            DrawMapMarker(mapRect, IslandZombieHorrorZone.Instance.ZoneCenter, new Color(1.0f, 0.14f, 0.14f), zPulse,
+                Loc.T("💀 ZOMBILAR ZONASI", "💀 ZOMBIE ZONE", "💀 ЗОНА ЗОМБИ"));
         }
 
         // 6. MAHLUQLAR (FAQAT KECHKI PAYT HUJUM QILGANDA KO'RINADI!):

@@ -382,6 +382,29 @@ public class DayNightAtmosphereController : MonoBehaviour
             }
         }
 
+        // La'natlangan Zombilar Zonasi atmosferasi (kunduzi ham dahshatli qorong'u-qizil tuman!):
+        float horrorBlend = IslandZombieHorrorZone.CurrentHorrorBlend;
+        if (!inSkyDream && horrorBlend > 0.01f)
+        {
+            if (sunLight != null)
+            {
+                sunLight.intensity = Mathf.Lerp(sunLight.intensity, IsNight ? 0.05f : 0.22f, horrorBlend * 0.88f);
+                sunLight.color = Color.Lerp(sunLight.color, new Color(0.62f, 0.22f, 0.20f), horrorBlend * 0.78f);
+            }
+
+            Color hSky = new Color(0.11f, 0.035f, 0.045f);
+            Color hEq = new Color(0.08f, 0.028f, 0.035f);
+            Color hGr = new Color(0.025f, 0.012f, 0.015f);
+            RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, hSky, horrorBlend * 0.88f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(RenderSettings.ambientEquatorColor, hEq, horrorBlend * 0.88f);
+            RenderSettings.ambientGroundColor = Color.Lerp(RenderSettings.ambientGroundColor, hGr, horrorBlend * 0.88f);
+            RenderSettings.ambientLight = RenderSettings.ambientEquatorColor;
+
+            Color hFog = IsNight ? new Color(0.045f, 0.012f, 0.018f) : new Color(0.12f, 0.045f, 0.055f);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, hFog, horrorBlend * 0.92f);
+            RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, IsNight ? 0.0175f : 0.0145f, horrorBlend);
+        }
+
         UpdateSkyboxForAtmosphere(cloudCov, rainInt, flash, skipWeather);
     }
 
@@ -436,6 +459,15 @@ public class DayNightAtmosphereController : MonoBehaviour
         {
             exp += flash * 0.95f;
             tint = Color.Lerp(tint, new Color(0.65f, 0.74f, 0.90f, 1f), Mathf.Clamp01(flash * 0.75f));
+        }
+
+        float horrorSkyBlend = IslandZombieHorrorZone.CurrentHorrorBlend;
+        if (!IslandDreamArenaSystem.IsDreamActive && horrorSkyBlend > 0.01f)
+        {
+            exp = Mathf.Lerp(exp, 0.18f, horrorSkyBlend * 0.85f);
+            tint = Color.Lerp(tint, new Color(0.32f, 0.08f, 0.09f, 1f), horrorSkyBlend * 0.85f);
+            ground = Color.Lerp(ground, new Color(0.05f, 0.02f, 0.025f, 1f), horrorSkyBlend * 0.85f);
+            sunSz = Mathf.Lerp(sunSz, 0.004f, horrorSkyBlend);
         }
 
         if (runtimeSkybox.HasProperty("_Exposure")) runtimeSkybox.SetFloat("_Exposure", exp);

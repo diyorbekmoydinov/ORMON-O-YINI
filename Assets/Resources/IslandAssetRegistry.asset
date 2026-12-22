@@ -215,6 +215,10 @@ MonoBehaviour:
     asset: {fileID: 919132149155446097, guid: 939dd2b1b2633e840b9645b503fa3457, type: 3}
   - path: Assets/Zombie/FBXs/Zombie1.FBX
     asset: {fileID: -927199367670048503, guid: 8f7380da49034cd488ddff94b1ac35d1, type: 3}
+  - path: Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_1.mat
+    asset: {fileID: 2100000, guid: ac4e5b8b888fc6c4a97ee93fe4347397, type: 2}
+  - path: Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_2.mat
+    asset: {fileID: 2100000, guid: e85eb759aea75dc4683c76a265a696f9, type: 2}
   - path: Assets/Audio/Real_Island_MenuMusic.mp3
     asset: {fileID: 8300000, guid: 41988185e28703741828b14c6fb8363b, type: 3}
   - path: Assets/Audio/Real_Island_DayMusic.mp3
@@ -235,12 +239,26 @@ MonoBehaviour:
     asset: {fileID: 5490580717167451930, guid: 0771ebdbaf5bfb74a9b3bf7f6bfe45b7, type: 3}
   - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Pine_Tree.prefab
     asset: {fileID: 4940416881598373430, guid: d4339761408bedc4cbf956c2b90d4f7e, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_tall_1.prefab
+    asset: {fileID: 7817101908715947589, guid: 6cbb8a47d18912d4b92c53677784038c, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_tall_2.prefab
+    asset: {fileID: 8849016837905487527, guid: f54e89c42bfb52244adab2e714d73574, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_tall_3.prefab
+    asset: {fileID: 1753532828411209655, guid: 27030033b5442064f94d4fca038a557a, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_tall_4.prefab
+    asset: {fileID: 8327214332888648254, guid: 14dd62569b4d87e40805af6685f3bb9c, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_short_1.prefab
+    asset: {fileID: 6320103577838083056, guid: 07e20cf4b355cd64ca2eb62b01e407c4, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_spruce_short_2.prefab
+    asset: {fileID: 6176245308726032844, guid: 2851872688912c74aa5c8df1393cc79c, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Pine Tree 2.prefab
+    asset: {fileID: 3676359190764363210, guid: fc52eb0d4c5aabd44b4eb677bac65ec8, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Pine Tree 3.prefab
+    asset: {fileID: 2967956855535369897, guid: da58248b941d5234b80df3898628df90, type: 3}
   - path: Assets/ForestVision/Optimized/ForestBush.prefab
     asset: {fileID: 7024665781356000436, guid: 79646a23955b6d74d9885032c7958a1c, type: 3}
-  - path: Assets/ForestVision/Optimized/Valley Fern Tree.prefab
-    asset: {fileID: 3950584490387061823, guid: c809ad82a8748d44e8de2d860d98199b, type: 3}
-  - path: Assets/ForestVision/Optimized/Opt_Flowers1.prefab
-    asset: {fileID: 3957047937389102835, guid: d5ba6a9d1ed5b414a90a61a28de824d5, type: 3}
+  - path: Assets/ForestVision/Optimized/Opt_Spring Bush.prefab
+    asset: {fileID: 5165945477722113834, guid: 16d9f2c4486d63e4d8e11b9766582437, type: 3}
   - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Shrub.prefab
     asset: {fileID: 146507297696234675, guid: c86f5053d3063f840a8fa9e75eeb5359, type: 3}
   - path: Assets/Audio/Real_RiverFlow.ogg
@@ -423,14 +441,6 @@ MonoBehaviour:
     asset: {fileID: 2800000, guid: 8df04d0fe9f306340b1fbbc2f035bdd3, type: 3}
   - path: Assets/Free Island Collection/Environment/Terrain/Terrains/Terrain 1.asset
     asset: {fileID: 15600000, guid: 4d32e30b5f100b34092f0cddf84f008e, type: 2}
-  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_1.prefab
-    asset: {fileID: 1441747315133479928, guid: a1739ed0fa7aae54997f9baeb5e1fca5, type: 3}
-  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_2.prefab
-    asset: {fileID: 7418776971041077887, guid: e31631aeab8d75247824c9f372d8b019, type: 3}
-  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_3.prefab
-    asset: {fileID: 8433166567828804900, guid: 3c0cada41e0fcb9409e4274cc2ed36cc, type: 3}
-  - path: Assets/ZNS3D/FREE_VEGETATION_PACK/PREFABS/Grass_4.prefab
-    asset: {fileID: 2609973105098549451, guid: fb9c7de99a68e234d899d536f06f7347, type: 3}
   - path: Assets/Models/RealisticFish/Fish.fbx
     asset: {fileID: 919132149155446097, guid: 718ded23dd2dee7469f3ac51e6d6dc3b, type: 3}
   - path: Assets/Models/RealisticFish/Fish_Diffuse.png

@@ -11,19 +11,27 @@ using UnityEngine;
 /// </summary>
 public class IslandMonsterAI : MonoBehaviour
 {
-    public enum MonsterState { Idle, Patrol, Chase, Attack, FleeFromFire, HeadlessFrenzy, Dead }
+    public enum MonsterState { Idle, Patrol, Chase, Lunge, Attack, Stagger, FleeFromFire, HeadlessFrenzy, Dead }
     public enum BodyPart { Head, LeftArm, RightArm, LeftLeg, RightLeg, Torso }
+    public enum ZombieArchetype { Stalker, FeralRunner, AlphaBrute }
 
     [Header("Holat va Xususiyatlar")]
     public MonsterState currentState = MonsterState.Patrol;
+    public ZombieArchetype archetype = ZombieArchetype.Stalker;
+    public bool archetypePresetAssigned = false;
     public int maxHealth = 200;
     public int currentHealth = 200;
     public float patrolSpeed = 1.75f; // Tabiiy odamdek qadam tashlash tezligi
     public float chaseSpeed = 4.85f;  // Tabiiy insoniy quvish yugurishi
-    public float detectionRadius = 36.0f;
-    public float attackDistance = 1.9f;
+    public float detectionRadius = 38.0f;
+    public float attackDistance = 2.0f;
     public int attackDamage = 20;
-    public float attackCooldown = 1.35f;
+    public float attackCooldown = 1.25f;
+
+    [Header("La'natlangan Zombilar Zonasi")]
+    public bool isCursedZoneResident = false;
+    public Vector3 homeZoneCenter = Vector3.zero;
+    public float homeZoneRadius = 56f;
 
     [Header("Tana Bardoshligi va Zarbalar")]
     public int headHitsRequired = 3;
@@ -73,6 +81,9 @@ public class IslandMonsterAI : MonoBehaviour
     // Tungi yaqinlashish nuri (Qorong'uda zombilar uzoqdan ajralib turishi uchun):
     private Light approachGlowLight;
     private readonly List<Material> glowBodyMats = new List<Material>();
+    private readonly List<Renderer> glowingEyeOrbs = new List<Renderer>();
+    private static Material sharedGlowingEyeMat;
+    private static Material sharedAlphaEyeMat;
     private static readonly int EmissionColorProp = Shader.PropertyToID("_EmissionColor");
     private Camera cachedMainCam;
 
@@ -82,7 +93,7 @@ public class IslandMonsterAI : MonoBehaviour
     private float fleeTimer = 0f;
     private Vector3 fleeDirection = Vector3.forward;
 
-    // Harakat va vaqt parametrlari:
+    // Harakat, sakrab tashlanish (Lunge), dovdirash (Stagger) va protsedural dahshat parametrlari:
     private Vector3 patrolTarget;
     private float stateTimer = 0f;
     private bool isPatrolPausing = false;
@@ -93,9 +104,37 @@ public class IslandMonsterAI : MonoBehaviour
     private float headlessFrenzyTimer = 0f;
     private float headlessPuddleTimer = 0f;
 
+    private float currentMoveSpeed = 0f;
+    private float baseVoicePitch = 1.0f;
+    private float roarWindupTimer = 0f;
+    private float lungeTimer = 0f;
+    private float lungeCooldownTimer = 2.0f;
+    private Vector3 lungeDirection = Vector3.forward;
+    private bool lungeHitDealt = false;
+    private float staggerTimer = 0f;
+    private float lastStaggerTime = -10f;
+    private Vector3 staggerKnockDir = Vector3.zero;
+    private float attackMomentumTimer = 0f;
+
+    // Protsedural dahshat (bosh titrashi, bukchaygan yirtqich yugurish):
+    private float headTiltBase = 0f;
+    private float headTwitchOffset = 0f;
+    private float headTwitchTimer = 0f;
+    private float currentSpineHunch = 0f;
+    private float animPhaseOffset = 0f;
+    private bool isBookHeadModel = false;
+
     // Animatsiya holati nazorati (har freymda CrossFade chaqirib qotib qolmasligi uchun):
     private string currentAnimState = "";
     private string walkAnimName = "Z_Walk_InPlace";
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetMonsterStatics()
+    {
+        AllActiveMonsters.Clear();
+        sharedGlowingEyeMat = null;
+        sharedAlphaEyeMat = null;
+    }
 
     void OnEnable()
     {
@@ -112,30 +151,40 @@ public class IslandMonsterAI : MonoBehaviour
         AllActiveMonsters.Remove(this);
     }
 
+    public void ConfigureArchetype(ZombieArchetype targetType)
+    {
+        archetype = targetType;
+        archetypePresetAssigned = true;
+    }
+
     void Start()
     {
-        flankAngleOffset = Random.Range(-65f, 65f);
+        flankAngleOffset = Random.Range(-55f, 55f);
+        animPhaseOffset = Random.Range(0f, 10f);
+        headTiltBase = Random.Range(-22f, 22f);
+        headTwitchTimer = Random.Range(1.4f, 3.8f);
+        lungeCooldownTimer = Random.Range(1.8f, 3.6f);
 
-        // Har bir zombining o'ziga xos insoniy yurish uslubi (Shuffling vs Limping):
-        int monsterVariant = Random.Range(0, 3);
-        if (monsterVariant == 0)
+        isBookHeadModel = (gameObject.name.IndexOf("BookHead", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                       || (FindDeepChild(transform, "Teeth") != null && FindDeepChild(transform, "Eye") != null);
+
+        // Agar tashqaridan turi belgilanmagan bo'lsa, xilma-xil dahshatli zombi turini tanlash:
+        if (!archetypePresetAssigned)
         {
-            walkAnimName = "Z_Walk_InPlace"; // Oddiy zombi qadamlari
-            patrolSpeed = 1.70f;
-            chaseSpeed = 4.80f;
+            if (isBookHeadModel && Random.value < 0.55f)
+            {
+                archetype = ZombieArchetype.AlphaBrute;
+            }
+            else
+            {
+                float r = Random.value;
+                if (r < 0.42f) archetype = ZombieArchetype.FeralRunner;
+                else if (r < 0.85f) archetype = ZombieArchetype.Stalker;
+                else archetype = ZombieArchetype.AlphaBrute;
+            }
         }
-        else if (monsterVariant == 1)
-        {
-            walkAnimName = "Z_Walk1_InPlace"; // Oqsoqlanib sudrab yurish (creepy limp)
-            patrolSpeed = 1.55f;
-            chaseSpeed = 4.50f;
-        }
-        else
-        {
-            walkAnimName = "Z_Walk_InPlace";
-            patrolSpeed = 1.85f;
-            chaseSpeed = 5.20f;
-        }
+
+        ApplyArchetypeTuning();
 
         animator = GetComponent<Animator>();
         if (animator == null) animator = gameObject.AddComponent<Animator>();
@@ -146,8 +195,10 @@ public class IslandMonsterAI : MonoBehaviour
         controller = GetComponent<CharacterController>();
         if (controller == null) controller = gameObject.AddComponent<CharacterController>();
         controller.height = 1.85f;
-        controller.radius = 0.35f;
+        controller.radius = 0.36f;
         controller.center = new Vector3(0f, 0.92f, 0f);
+        controller.stepOffset = 0.48f;
+        controller.slopeLimit = 52f;
 
         audioSource = GetComponent<AudioSource>();
         if (audioSource == null)
@@ -155,12 +206,12 @@ public class IslandMonsterAI : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
         }
         audioSource.spatialBlend = 1.0f; // To'liq 3D fazoviy ovoz (uzoqlashganda tabiiy ravishda so'nadi)
-        audioSource.minDistance = 6.0f;
-        audioSource.maxDistance = 45.0f;
+        audioSource.minDistance = 7.0f;
+        audioSource.maxDistance = 54.0f;
         audioSource.volume = 1.0f;
         audioSource.dopplerLevel = 0f;
         audioSource.rolloffMode = AudioRolloffMode.Linear;
-        ambientGrowlTimer = Random.Range(3.0f, 9.0f);
+        ambientGrowlTimer = Random.Range(2.5f, 7.5f);
 
         // Resurslardan ovoz va animatsiyalarni yuklash:
         LoadAudioClips();
@@ -172,8 +223,16 @@ public class IslandMonsterAI : MonoBehaviour
         // Model skelet suyaklarini topish:
         CacheBonesAndRenderers();
 
+        // Qonli dahshatli ko'rinish va tunda/tumanda yonuvchi qizil ko'zlar:
+        if (archetype == ZombieArchetype.AlphaBrute || isCursedZoneResident)
+        {
+            ApplyBloodMaterials();
+        }
+        SetupGlowingHorrorEyes();
+
         player = FirstPersonPlayerController.Instance ?? FindAnyObjectByType<FirstPersonPlayerController>();
         cachedTerrain = Terrain.activeTerrain ?? FindAnyObjectByType<Terrain>();
+        if (homeZoneCenter == Vector3.zero) homeZoneCenter = transform.position;
         PickNewPatrolTarget();
 
         // Rendererlarni kesh qilish:
@@ -184,6 +243,55 @@ public class IslandMonsterAI : MonoBehaviour
 
         // Boshlang'ich yurish animatsiyasi:
         PlayAnimation(walkAnimName, 0.2f);
+    }
+
+    private void ApplyArchetypeTuning()
+    {
+        switch (archetype)
+        {
+            case ZombieArchetype.FeralRunner:
+                walkAnimName = "Z_Walk_InPlace";
+                patrolSpeed = Random.Range(1.85f, 2.15f);
+                chaseSpeed = Random.Range(5.85f, 6.45f);
+                maxHealth = 175;
+                currentHealth = maxHealth;
+                attackDamage = 24;
+                attackCooldown = 1.05f;
+                attackDistance = 2.15f;
+                detectionRadius = Mathf.Max(detectionRadius, 44f);
+                baseVoicePitch = Random.Range(1.12f, 1.28f);
+                transform.localScale = Vector3.one * Random.Range(0.95f, 1.03f);
+                break;
+
+            case ZombieArchetype.AlphaBrute:
+                walkAnimName = "Z_Walk1_InPlace";
+                patrolSpeed = Random.Range(1.50f, 1.75f);
+                chaseSpeed = Random.Range(5.15f, 5.55f);
+                maxHealth = 340;
+                currentHealth = maxHealth;
+                headHitsRequired = 4;
+                attackDamage = 32;
+                attackCooldown = 1.38f;
+                attackDistance = 2.45f;
+                detectionRadius = Mathf.Max(detectionRadius, 48f);
+                baseVoicePitch = Random.Range(0.66f, 0.78f);
+                transform.localScale = Vector3.one * Random.Range(1.18f, 1.26f);
+                break;
+
+            default: // Stalker
+                walkAnimName = (Random.value < 0.65f) ? "Z_Walk1_InPlace" : "Z_Walk_InPlace";
+                patrolSpeed = Random.Range(1.55f, 1.85f);
+                chaseSpeed = Random.Range(4.95f, 5.45f);
+                maxHealth = 215;
+                currentHealth = maxHealth;
+                attackDamage = 22;
+                attackCooldown = 1.20f;
+                attackDistance = 2.05f;
+                detectionRadius = Mathf.Max(detectionRadius, 40f);
+                baseVoicePitch = Random.Range(0.86f, 1.04f);
+                transform.localScale = Vector3.one * Random.Range(0.98f, 1.08f);
+                break;
+        }
     }
 
     void LoadAudioClips()
@@ -315,8 +423,12 @@ public class IslandMonsterAI : MonoBehaviour
         if (player == null) player = FirstPersonPlayerController.Instance ?? FindAnyObjectByType<FirstPersonPlayerController>();
 
         bool isNight = (DayNightAtmosphereController.Instance != null && DayNightAtmosphereController.Instance.IsNight);
+        bool inHorrorFog = isCursedZoneResident || IslandZombieHorrorZone.CurrentHorrorBlend > 0.2f;
         float distToPlayer = (player != null) ? Vector3.Distance(transform.position, player.transform.position) : 999f;
-        UpdateApproachVisibilityGlow(distToPlayer, isNight);
+        UpdateApproachVisibilityGlow(distToPlayer, isNight || inHorrorFog);
+
+        if (lungeCooldownTimer > 0f) lungeCooldownTimer -= Time.deltaTime;
+        if (roarWindupTimer > 0f) roarWindupTimer -= Time.deltaTime;
 
         // O'yinchi qurgan uy ichiga kirib qolgan zombini darhol tashqariga chiqarish:
         if (PushOutOfPlayerHouseIfInside())
@@ -333,12 +445,21 @@ public class IslandMonsterAI : MonoBehaviour
             return;
         }
 
+        // 1.5. Zarba yeganda qisqa dovdirash (Hit Stagger / Recoil):
+        if (currentState == MonsterState.Stagger)
+        {
+            HandleStagger(distToPlayer);
+            ApplyGravity();
+            return;
+        }
+
         if (player == null) return;
 
-        // 2. Olovdan qo'rqish (Campfire & Torch):
-        if (player.isHoldingTorch && distToPlayer <= 2.2f && torchHesitationTimer <= 0f)
+        // 2. Olovdan qo'rqish (Campfire & Torch — AlphaBrute va Lunge paytida qo'rqmaydi!):
+        bool resistsTorch = (archetype == ZombieArchetype.AlphaBrute || currentState == MonsterState.Lunge);
+        if (!resistsTorch && player.isHoldingTorch && distToPlayer <= 2.1f && torchHesitationTimer <= 0f)
         {
-            torchHesitationTimer = 1.6f;
+            torchHesitationTimer = 2.1f;
             FleeFromCampfire(player.transform.position);
             ApplyGravity();
             return;
@@ -358,7 +479,7 @@ public class IslandMonsterAI : MonoBehaviour
             }
         }
 
-        // 2.3. Kunduzgi holat: dastlabki 2 ta tirik zombi kunduzi ham ko'rinib yuradi, qolganlari tunda chiqadi:
+        // 2.3. Kunduzgi holat: Zombilar Zonasi aholisi 24/7 tirik, qolgan hududlarda esa dastlabki 2 tasi kunduzi yuradi:
         if (!isNight && !IsAllowedActiveInDaytime())
         {
             HandleDaytimeDormancy(distToPlayer);
@@ -377,6 +498,10 @@ public class IslandMonsterAI : MonoBehaviour
                 HandleChase(distToPlayer);
                 break;
 
+            case MonsterState.Lunge:
+                HandleLunge(distToPlayer);
+                break;
+
             case MonsterState.Attack:
                 HandleAttack(distToPlayer);
                 break;
@@ -386,19 +511,20 @@ public class IslandMonsterAI : MonoBehaviour
                 break;
         }
 
-        // 4. Tungi jonli zombi hirillashi / bo'kirish ovozlari (yaqin masofada vaqti-vaqti bilan):
-        if (distToPlayer <= 30.0f && audioSource != null && roarClip != null)
+        // 4. Dahshatli 3D hirillash / vahshiy bo'kirish ovozlari:
+        if (distToPlayer <= 36.0f && audioSource != null && roarClip != null)
         {
             ambientGrowlTimer -= Time.deltaTime;
             if (ambientGrowlTimer <= 0f)
             {
-                ambientGrowlTimer = (currentState == MonsterState.Chase)
-                    ? Random.Range(4.5f, 8.0f)
-                    : Random.Range(8.0f, 15.0f);
+                ambientGrowlTimer = (currentState == MonsterState.Chase || currentState == MonsterState.Lunge)
+                    ? Random.Range(3.2f, 6.2f)
+                    : Random.Range(6.5f, 12.5f);
                 if (!audioSource.isPlaying)
                 {
-                    audioSource.pitch = Random.Range(0.84f, 1.16f);
-                    audioSource.PlayOneShot(roarClip, (currentState == MonsterState.Chase ? 0.95f : 0.65f) * IslandDemoMenuManager.SfxVolume);
+                    audioSource.pitch = baseVoicePitch * Random.Range(0.90f, 1.12f);
+                    float vol = (currentState == MonsterState.Chase || currentState == MonsterState.Lunge) ? 1.0f : 0.72f;
+                    audioSource.PlayOneShot(roarClip, vol * IslandDemoMenuManager.SfxVolume);
                 }
             }
         }
@@ -430,11 +556,12 @@ public class IslandMonsterAI : MonoBehaviour
     }
 
     /// <summary>
-    /// Silliq animatsiya ijrosi (Har freymda CrossFade chaqirishdan saqlaydi):
+    /// Silliq animatsiya ijrosi va oyoq sirpanmasligi uchun dinamik tezlik sinxronizatsiyasi:
     /// </summary>
-    public void PlayAnimation(string stateName, float crossFade = 0.15f)
+    public void PlayAnimation(string stateName, float crossFade = 0.15f, float animSpeed = 1.0f)
     {
         if (animator == null) return;
+        animator.speed = Mathf.Clamp(animSpeed, 0.55f, 1.85f);
         if (currentAnimState == stateName) return; // Allaqachon shu animatsiya ijro etilmoqda
 
         if (animator.HasState(0, Animator.StringToHash(stateName)))
@@ -463,14 +590,42 @@ public class IslandMonsterAI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Daraxt va toshlarga urilib qotib qolmaslik uchun chap/o'ng sezgi nurlari bilan silliq aylanib o'tish:
+    /// </summary>
+    private Vector3 ApplyObstacleAvoidance(Vector3 desiredDir)
+    {
+        if (desiredDir.sqrMagnitude < 0.001f) return desiredDir;
+        Vector3 dir = desiredDir.normalized;
+        Vector3 origin = transform.position + Vector3.up * 0.95f;
+        float probeDist = 2.15f;
+
+        if (!Physics.Raycast(origin, dir, out RaycastHit centerHit, probeDist, ~0, QueryTriggerInteraction.Ignore))
+        {
+            return dir;
+        }
+        if (player != null && centerHit.transform.IsChildOf(player.transform)) return dir;
+        if (centerHit.collider.GetComponentInParent<IslandMonsterAI>() != null) return dir;
+
+        Vector3 leftDir = Quaternion.Euler(0f, -38f, 0f) * dir;
+        Vector3 rightDir = Quaternion.Euler(0f, 38f, 0f) * dir;
+        bool leftBlocked = Physics.Raycast(origin, leftDir, probeDist * 0.95f, ~0, QueryTriggerInteraction.Ignore);
+        bool rightBlocked = Physics.Raycast(origin, rightDir, probeDist * 0.95f, ~0, QueryTriggerInteraction.Ignore);
+
+        if (!leftBlocked && rightBlocked) return leftDir;
+        if (!rightBlocked && leftBlocked) return rightDir;
+
+        float side = (flankAngleOffset >= 0f) ? 55f : -55f;
+        return (Quaternion.Euler(0f, side, 0f) * dir).normalized;
+    }
+
     void HandlePatrol(float distToPlayer)
     {
-        // Tunda renderlarni yoqish:
         SetRenderersVisible(true);
         if (controller != null) controller.enabled = true;
 
-        // Tunda o'yinchi yaqinlashsa (25-30 metr) darhol yugurib quvlaydi:
-        if (distToPlayer <= detectionRadius)
+        float activeDetect = isCursedZoneResident ? Mathf.Max(detectionRadius, 46f) : detectionRadius;
+        if (distToPlayer <= activeDetect)
         {
             TriggerRoarAndChase();
             return;
@@ -478,10 +633,10 @@ public class IslandMonsterAI : MonoBehaviour
 
         stateTimer -= Time.deltaTime;
 
-        // Odamdek tabiiy patrullash: Bir oz yuradi, so'ng to'xtab atrofga qaraydi:
         if (isPatrolPausing)
         {
-            PlayAnimation("Z_Idle", 0.25f);
+            currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, 0f, 8f * Time.deltaTime);
+            PlayAnimation("Z_Idle", 0.25f, 0.92f);
             if (stateTimer <= 0f)
             {
                 isPatrolPausing = false;
@@ -493,21 +648,23 @@ public class IslandMonsterAI : MonoBehaviour
         Vector3 dir = (patrolTarget - transform.position);
         dir.y = 0f;
 
-        if (dir.magnitude <= 1.2f || stateTimer <= 0f)
+        if (dir.magnitude <= 1.4f || stateTimer <= 0f)
         {
-            // To'xtab dam olish (2-3 soniya):
             isPatrolPausing = true;
-            stateTimer = Random.Range(2.0f, 3.5f);
-            PlayAnimation("Z_Idle", 0.25f);
+            stateTimer = Random.Range(1.4f, 2.8f);
+            currentMoveSpeed = 0f;
+            PlayAnimation("Z_Idle", 0.25f, 0.95f);
         }
         else
         {
-            // Odamga o'xshab qadam tashlab yurish:
-            Quaternion targetRot = Quaternion.LookRotation(dir.normalized);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 140f * Time.deltaTime);
+            Vector3 steeredDir = ApplyObstacleAvoidance(dir.normalized);
+            Quaternion targetRot = Quaternion.LookRotation(steeredDir);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 165f * Time.deltaTime);
 
-            MoveMonsterSafely(transform.forward * patrolSpeed * Time.deltaTime);
-            PlayAnimation(walkAnimName, 0.2f);
+            currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, patrolSpeed, 5.5f * Time.deltaTime);
+            MoveMonsterSafely(transform.forward * currentMoveSpeed * Time.deltaTime);
+            float walkAnimSpeed = Mathf.Clamp(currentMoveSpeed / 1.55f, 0.80f, 1.32f);
+            PlayAnimation(walkAnimName, 0.2f, walkAnimSpeed);
         }
     }
 
@@ -516,11 +673,12 @@ public class IslandMonsterAI : MonoBehaviour
         SetRenderersVisible(true);
         if (controller != null) controller.enabled = true;
 
-        // O'yinchi juda uzoqlashsa (55m), quvishni to'xtatadi:
-        if (distToPlayer > 55.0f)
+        // Zombilar Zonasi aholisi uzoqroqqacha quvlaydi, lekin o'z zonasidan juda uzoqqa ketib qolmaydi:
+        float loseDist = isCursedZoneResident ? 70.0f : 58.0f;
+        if (distToPlayer > loseDist)
         {
             currentState = MonsterState.Patrol;
-            PlayAnimation(walkAnimName, 0.2f);
+            PlayAnimation(walkAnimName, 0.2f, 1.0f);
             PickNewPatrolTarget();
             return;
         }
@@ -538,9 +696,9 @@ public class IslandMonsterAI : MonoBehaviour
                 if (exitDir.sqrMagnitude < 0.1f) exitDir = IslandHermitCamp.Instance.houseTransform.forward;
                 if (controller != null && controller.enabled && controller.gameObject.activeInHierarchy)
                 {
-                    controller.Move(exitDir.normalized * 5.0f * Time.deltaTime);
+                    controller.Move(exitDir.normalized * 5.2f * Time.deltaTime);
                 }
-                PlayAnimation(walkAnimName, 0.15f);
+                PlayAnimation(walkAnimName, 0.15f, 1.15f);
                 return;
             }
 
@@ -553,10 +711,14 @@ public class IslandMonsterAI : MonoBehaviour
                     faceHouse.y = 0f;
                     if (faceHouse.sqrMagnitude > 0.1f)
                     {
-                        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(faceHouse.normalized), 120f * Time.deltaTime);
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(faceHouse.normalized), 140f * Time.deltaTime);
                     }
-                    PlayAnimation("Z_Idle", 0.25f);
-                    TriggerAnimRoar();
+                    PlayAnimation("Z_Idle", 0.22f, 1.0f);
+                    if (Time.time >= lastAttackTime + 2.5f)
+                    {
+                        lastAttackTime = Time.time;
+                        TriggerAnimRoar();
+                    }
                     return;
                 }
             }
@@ -574,9 +736,9 @@ public class IslandMonsterAI : MonoBehaviour
             {
                 if (toPlayer.sqrMagnitude > 0.05f)
                 {
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(stepDir), 140f * Time.deltaTime);
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(stepDir), 160f * Time.deltaTime);
                 }
-                PlayAnimation("Z_Idle", 0.25f);
+                PlayAnimation("Z_Idle", 0.22f, 1.0f);
                 if (Time.time >= lastAttackTime + 2.2f)
                 {
                     lastAttackTime = Time.time;
@@ -593,14 +755,23 @@ public class IslandMonsterAI : MonoBehaviour
             return;
         }
 
-        // Odamga o'xshab o'yinchiga qarab yugurish:
+        // Vahshiy sakrab tashlanish (Feral Lunge) — FeralRunner va Stalker 3.3m..6.4m masofada tashlanadi!
+        bool canLunge = (archetype == ZombieArchetype.FeralRunner || (archetype == ZombieArchetype.Stalker && isCursedZoneResident));
+        if (canLunge && lungeCooldownTimer <= 0f && roarWindupTimer <= 0f && distToPlayer >= 3.2f && distToPlayer <= 6.4f)
+        {
+            StartFeralLunge();
+            return;
+        }
+
+        // O'yinchiga qarab vahshiy tezlanish va silliq burilish:
         Vector3 targetDir = (player.transform.position - transform.position);
         targetDir.y = 0f;
         Vector3 baseDir = targetDir.normalized;
 
-        if (distToPlayer > attackDistance + 0.8f && distToPlayer <= 22.0f)
+        if (distToPlayer > attackDistance + 1.6f && distToPlayer <= 20.0f)
         {
-            baseDir = Quaternion.Euler(0f, flankAngleOffset, 0f) * baseDir;
+            float dynamicFlank = flankAngleOffset * Mathf.InverseLerp(attackDistance + 1.2f, 14f, distToPlayer);
+            baseDir = Quaternion.Euler(0f, dynamicFlank, 0f) * baseDir;
         }
 
         // Bir-biriga urilib qotmaslik (Separation):
@@ -613,66 +784,168 @@ public class IslandMonsterAI : MonoBehaviour
             Vector3 diff = transform.position - other.transform.position;
             diff.y = 0f;
             float d = diff.magnitude;
-            if (d < 1.8f && d > 0.05f)
+            if (d < 1.85f && d > 0.05f)
             {
-                separation += (diff / d) * (1.8f - d);
+                separation += (diff / d) * (1.85f - d);
             }
         }
 
-        Vector3 moveDir = (baseDir + separation * 1.2f).normalized;
+        Vector3 combinedDir = (baseDir + separation * 1.25f).normalized;
+        Vector3 moveDir = ApplyObstacleAvoidance(combinedDir);
         if (moveDir.sqrMagnitude > 0.01f)
         {
+            float turnSpeed = (archetype == ZombieArchetype.FeralRunner) ? 280f : 220f;
             Quaternion targetRot = Quaternion.LookRotation(moveDir);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, 180f * Time.deltaTime);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+
             float bloodMult = IslandSurvivalVitals.IsBloodMoonActive ? 1.22f : 1.0f;
-            MoveMonsterSafely(transform.forward * (chaseSpeed * bloodMult) * Time.deltaTime);
-            PlayAnimation("Z_Run_InPlace", 0.15f);
+            float closeBurst = (distToPlayer < 8.5f) ? 1.12f : 1.0f;
+            float targetSpeed = chaseSpeed * bloodMult * closeBurst;
+            if (roarWindupTimer > 0f) targetSpeed *= 0.42f; // Bo'kirib tashlanish oldidan kuch yig'ish
+
+            currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, targetSpeed, 14.0f * Time.deltaTime);
+            MoveMonsterSafely(transform.forward * currentMoveSpeed * Time.deltaTime);
+
+            float runAnimSpeed = Mathf.Clamp(currentMoveSpeed / 4.35f, 0.92f, 1.56f);
+            PlayAnimation("Z_Run_InPlace", 0.14f, runAnimSpeed);
+        }
+    }
+
+    private void StartFeralLunge()
+    {
+        currentState = MonsterState.Lunge;
+        lungeTimer = 0.52f;
+        lungeCooldownTimer = (archetype == ZombieArchetype.FeralRunner) ? Random.Range(4.2f, 6.0f) : Random.Range(6.5f, 9.0f);
+        lungeHitDealt = false;
+
+        Vector3 toP = (player != null) ? (player.transform.position - transform.position) : transform.forward;
+        toP.y = 0f;
+        lungeDirection = toP.sqrMagnitude > 0.01f ? toP.normalized : transform.forward;
+        transform.rotation = Quaternion.LookRotation(lungeDirection);
+
+        if (audioSource != null && (attackClip != null || roarClip != null))
+        {
+            audioSource.pitch = baseVoicePitch * Random.Range(1.10f, 1.26f);
+            audioSource.PlayOneShot(attackClip != null ? attackClip : roarClip, 1.0f * IslandDemoMenuManager.SfxVolume);
+        }
+        PlayAnimation("Z_Attack", 0.07f, 1.32f);
+    }
+
+    private void HandleLunge(float distToPlayer)
+    {
+        lungeTimer -= Time.deltaTime;
+        float burstFactor = Mathf.Lerp(0.55f, 1.92f, Mathf.Clamp01(lungeTimer / 0.52f));
+        float lungeSpeed = chaseSpeed * burstFactor;
+        currentMoveSpeed = lungeSpeed;
+
+        if (player != null)
+        {
+            Vector3 toP = player.transform.position - transform.position;
+            toP.y = 0f;
+            if (toP.sqrMagnitude > 0.05f)
+            {
+                lungeDirection = Vector3.RotateTowards(lungeDirection, toP.normalized, 1.8f * Time.deltaTime, 0f).normalized;
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(lungeDirection), 360f * Time.deltaTime);
+            }
+        }
+
+        MoveMonsterSafely(lungeDirection * lungeSpeed * Time.deltaTime);
+
+        if (!lungeHitDealt && player != null && distToPlayer <= attackDistance + 0.55f)
+        {
+            lungeHitDealt = true;
+            bool protectedInHouse = (IslandHermitCamp.Instance != null && IslandHermitCamp.Instance.IsPlayerInsideHouse(player.transform.position))
+                                 || (IslandBaseBuildingSystem.Instance != null && IslandBaseBuildingSystem.Instance.IsPointInsidePlayerHouse(player.transform.position, 0.1f));
+            if (!protectedInHouse)
+            {
+                IslandSurvivalVitals.NotifyCombatEvent(1.0f);
+                player.TakeDamage(Mathf.RoundToInt(attackDamage * 1.15f));
+                player.TriggerEarthquakeShake(0.30f, 0.34f);
+            }
+        }
+
+        if (lungeTimer <= 0f)
+        {
+            lastAttackTime = Time.time;
+            currentState = (distToPlayer <= attackDistance + 0.6f) ? MonsterState.Attack : MonsterState.Chase;
+        }
+    }
+
+    private void HandleStagger(float distToPlayer)
+    {
+        staggerTimer -= Time.deltaTime;
+        float push = Mathf.Clamp01(staggerTimer / 0.28f) * 3.8f;
+        MoveMonsterSafely(staggerKnockDir * push * Time.deltaTime);
+        PlayAnimation("Z_Idle", 0.08f, 0.85f);
+
+        if (staggerTimer <= 0f)
+        {
+            currentState = (distToPlayer <= attackDistance + 0.6f) ? MonsterState.Attack : MonsterState.Chase;
         }
     }
 
     void HandleAttack(float distToPlayer)
     {
-        if (distToPlayer > attackDistance + 0.8f)
+        if (distToPlayer > attackDistance + 0.85f)
         {
             currentState = MonsterState.Chase;
             return;
         }
 
-        // Hujum paytida yuzma-yuz turish:
+        // Hujum paytida yuzma-yuz turish va tirnoq urish vaqtida oldinga intilish:
         Vector3 dir = (player.transform.position - transform.position);
         dir.y = 0f;
         if (dir.sqrMagnitude > 0.01f)
         {
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir.normalized), 220f * Time.deltaTime);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir.normalized), 300f * Time.deltaTime);
         }
 
-        PlayAnimation("Z_Attack", 0.1f);
+        if (attackMomentumTimer > 0f)
+        {
+            attackMomentumTimer -= Time.deltaTime;
+            if (distToPlayer > 1.25f)
+            {
+                MoveMonsterSafely(transform.forward * (2.6f * Time.deltaTime));
+            }
+        }
+        currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, 0f, 12f * Time.deltaTime);
+
+        float atkAnimSpeed = (archetype == ZombieArchetype.FeralRunner) ? 1.28f : (archetype == ZombieArchetype.AlphaBrute ? 0.94f : 1.12f);
+        PlayAnimation("Z_Attack", 0.09f, atkAnimSpeed);
 
         if (Time.time >= lastAttackTime + attackCooldown)
         {
             lastAttackTime = Time.time;
-            if (attackClip != null && audioSource != null) audioSource.PlayOneShot(attackClip, 1.0f * IslandDemoMenuManager.SfxVolume);
-            if (player != null && Vector3.Distance(transform.position, player.transform.position) <= attackDistance + 1.2f)
+            attackMomentumTimer = 0.28f;
+            if (attackClip != null && audioSource != null)
             {
-                IslandSurvivalVitals.NotifyCombatEvent(0.92f);
+                audioSource.pitch = baseVoicePitch * Random.Range(0.92f, 1.12f);
+                audioSource.PlayOneShot(attackClip, 1.0f * IslandDemoMenuManager.SfxVolume);
             }
-            StartCoroutine(DamagePlayerDelayed(0.35f));
+            if (player != null && Vector3.Distance(transform.position, player.transform.position) <= attackDistance + 1.35f)
+            {
+                IslandSurvivalVitals.NotifyCombatEvent(0.96f);
+            }
+            float hitDelay = (archetype == ZombieArchetype.FeralRunner) ? 0.26f : 0.34f;
+            StartCoroutine(DamagePlayerDelayed(hitDelay));
         }
     }
 
     IEnumerator DamagePlayerDelayed(float delay)
     {
         yield return new WaitForSeconds(delay);
-        if (currentState != MonsterState.Dead && player != null)
+        if (currentState != MonsterState.Dead && currentState != MonsterState.Stagger && player != null)
         {
             if (IslandHermitCamp.Instance != null && IslandHermitCamp.Instance.IsPlayerInsideHouse(player.transform.position)) yield break;
             if (IslandBaseBuildingSystem.Instance != null && IslandBaseBuildingSystem.Instance.IsPointInsidePlayerHouse(player.transform.position, 0.1f)) yield break;
 
             float dist = Vector3.Distance(transform.position, player.transform.position);
-            if (dist <= attackDistance + 0.6f)
+            if (dist <= attackDistance + 0.72f)
             {
                 IslandSurvivalVitals.NotifyCombatEvent(1.0f);
                 player.TakeDamage(attackDamage);
+                float shakeAmp = (archetype == ZombieArchetype.AlphaBrute) ? 0.36f : 0.22f;
+                player.TriggerEarthquakeShake(shakeAmp, 0.28f);
             }
         }
     }
@@ -683,13 +956,39 @@ public class IslandMonsterAI : MonoBehaviour
         if (!hasRoared)
         {
             hasRoared = true;
+            roarWindupTimer = 0.32f;
             TriggerAnimRoar();
-            if (roarClip != null && audioSource != null) audioSource.PlayOneShot(roarClip, 1.0f * IslandDemoMenuManager.SfxVolume);
-            if (player != null) player.ShowNotification(Loc.T(
-                "<color=red>💀 Maxluq sizni payqadi va quvlamoqda!</color>",
-                "<color=red>💀 A monster spotted you and is chasing you!</color>",
-                "<color=red>💀 Монстр заметил вас и преследует!</color>"
-            ), 3.0f);
+            if (roarClip != null && audioSource != null)
+            {
+                audioSource.pitch = baseVoicePitch * Random.Range(0.94f, 1.08f);
+                audioSource.PlayOneShot(roarClip, 1.0f * IslandDemoMenuManager.SfxVolume);
+            }
+            if (player != null)
+            {
+                float d = Vector3.Distance(transform.position, player.transform.position);
+                if (d <= 22f)
+                {
+                    float screamShake = (archetype == ZombieArchetype.AlphaBrute) ? 0.28f : 0.11f;
+                    player.TriggerEarthquakeShake(screamShake, (archetype == ZombieArchetype.AlphaBrute) ? 0.44f : 0.20f);
+                }
+
+                if (archetype == ZombieArchetype.AlphaBrute)
+                {
+                    player.ShowNotification(Loc.T(
+                        "<color=#FF2222>👹 <b>BAHAYBAT QONXO'R BO'KIRDI!</b> Qoching yoki olov bilan himoyalaning!</color>",
+                        "<color=#FF2222>👹 <b>AN ALPHA BRUTE ROARED!</b> Run or defend with fire!</color>",
+                        "<color=#FF2222>👹 <b>ГИГАНТСКИЙ МОНСТР ВЗРЕВЕЛ!</b> Бегите или защищайтесь огнём!</color>"
+                    ), 3.4f);
+                }
+                else
+                {
+                    player.ShowNotification(Loc.T(
+                        "<color=#FF4444>💀 Vahshiy zombi sizni payqadi va tashlanmoqda!</color>",
+                        "<color=#FF4444>💀 A savage zombie spotted you and is charging!</color>",
+                        "<color=#FF4444>💀 Дикий зомби заметил вас и бросается в атаку!</color>"
+                    ), 2.8f);
+                }
+            }
         }
     }
 
@@ -750,6 +1049,16 @@ public class IslandMonsterAI : MonoBehaviour
 
     void PickNewPatrolTarget()
     {
+        if (isCursedZoneResident && homeZoneCenter != Vector3.zero)
+        {
+            Vector2 rnd = Random.insideUnitCircle * Mathf.Max(14f, homeZoneRadius * 0.82f);
+            patrolTarget = homeZoneCenter + new Vector3(rnd.x, 0f, rnd.y);
+            stateTimer = Random.Range(4.0f, 7.5f);
+            hasRoared = false;
+            isPatrolPausing = false;
+            return;
+        }
+
         bool isNight = (DayNightAtmosphereController.Instance != null && DayNightAtmosphereController.Instance.IsNight);
         if (isNight && player != null)
         {
@@ -769,12 +1078,13 @@ public class IslandMonsterAI : MonoBehaviour
 
     void TriggerAnimRoar()
     {
-        PlayAnimation("Z_Attack", 0.1f);
+        PlayAnimation("Z_Attack", 0.08f, 1.15f);
     }
 
     void TriggerAnimDeath()
     {
-        PlayAnimation("Z_FallingBack", 0.12f);
+        string deathState = (Random.value < 0.45f) ? "Z_FallingForward" : "Z_FallingBack";
+        PlayAnimation(deathState, 0.10f, 1.0f);
     }
 
     void HandleHeadlessFrenzy()
@@ -817,11 +1127,12 @@ public class IslandMonsterAI : MonoBehaviour
 
     private bool IsAllowedActiveInDaytime()
     {
+        if (isCursedZoneResident) return true;
         int aliveIndex = 0;
         for (int i = 0; i < AllActiveMonsters.Count; i++)
         {
             IslandMonsterAI m = AllActiveMonsters[i];
-            if (m == null || m.currentState == MonsterState.Dead) continue;
+            if (m == null || m.currentState == MonsterState.Dead || m.isCursedZoneResident) continue;
             if (m == this) return aliveIndex < 2;
             aliveIndex++;
             if (aliveIndex >= 2) return false;
@@ -944,11 +1255,26 @@ public class IslandMonsterAI : MonoBehaviour
         }
         else
         {
-            if (hurtClip != null && audioSource != null && !audioSource.isPlaying)
+            if (hurtClip != null && audioSource != null)
             {
-                audioSource.PlayOneShot(hurtClip, 0.85f * IslandDemoMenuManager.SfxVolume);
+                audioSource.pitch = baseVoicePitch * Random.Range(0.92f, 1.14f);
+                audioSource.PlayOneShot(hurtClip, 0.92f * IslandDemoMenuManager.SfxVolume);
             }
-            if (currentState != MonsterState.Chase && currentState != MonsterState.HeadlessFrenzy)
+
+            // Zarba yeganda jonli dovdirash va orqaga siltanish (AlphaBrute ga kamroq ta'sir qiladi):
+            bool canStagger = (currentState != MonsterState.HeadlessFrenzy)
+                           && (Time.time >= lastStaggerTime + (archetype == ZombieArchetype.AlphaBrute ? 2.4f : 1.05f));
+            if (canStagger)
+            {
+                lastStaggerTime = Time.time;
+                staggerTimer = (archetype == ZombieArchetype.AlphaBrute) ? 0.18f : 0.28f;
+                Vector3 away = (player != null) ? (transform.position - player.transform.position) : -transform.forward;
+                away.y = 0f;
+                staggerKnockDir = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
+                headTwitchOffset = Random.Range(-34f, 34f);
+                currentState = MonsterState.Stagger;
+            }
+            else if (currentState != MonsterState.Chase && currentState != MonsterState.Lunge && currentState != MonsterState.HeadlessFrenzy)
             {
                 TriggerRoarAndChase();
             }
@@ -963,6 +1289,7 @@ public class IslandMonsterAI : MonoBehaviour
         if (headBone != null) ScaleBoneTree(headBone, Vector3.zero);
         if (eyeRenderer != null) eyeRenderer.enabled = false;
         if (teethRenderer != null) teethRenderer.enabled = false;
+        SetGlowingEyesVisible(false);
 
         IslandGoreSystem.SpawnSeveredHead(hitPoint, -hitNormal);
         IslandGoreSystem.SpawnBloodPuddle(transform.position);
@@ -1003,7 +1330,120 @@ public class IslandMonsterAI : MonoBehaviour
             }
             if (eyeRenderer != null && eyeRenderer.enabled) eyeRenderer.enabled = false;
             if (teethRenderer != null && teethRenderer.enabled) teethRenderer.enabled = false;
+            SetGlowingEyesVisible(false);
             if (headBone != null) ScaleBoneTree(headBone, Vector3.zero);
+            return;
+        }
+
+        if (currentState == MonsterState.Dead || !renderersVisible) return;
+
+        // Protsedural dahshat qatlami (Animator ustiga tabiiy yirtqich harakatlar qo'shiladi):
+        float dt = Time.deltaTime;
+        bool aggressive = (currentState == MonsterState.Chase || currentState == MonsterState.Lunge || currentState == MonsterState.Attack);
+
+        // 1. Bukchaygan yirtqich umurtqa (Feral Sprint Hunch + predator sway):
+        float targetHunch = 0f;
+        if (currentState == MonsterState.Lunge) targetHunch = 24f;
+        else if (currentState == MonsterState.Chase) targetHunch = (archetype == ZombieArchetype.FeralRunner) ? 19f : 12f;
+        else if (currentState == MonsterState.Patrol) targetHunch = 6f;
+        else if (currentState == MonsterState.Stagger) targetHunch = -16f;
+        else if (roarWindupTimer > 0f) targetHunch = -14f;
+
+        currentSpineHunch = Mathf.MoveTowards(currentSpineHunch, targetHunch, 95f * dt);
+        if (spineBone != null && Mathf.Abs(currentSpineHunch) > 0.25f)
+        {
+            float sway = aggressive ? Mathf.Sin(Time.time * 9.5f + animPhaseOffset) * 5.5f : Mathf.Sin(Time.time * 2.2f + animPhaseOffset) * 2.0f;
+            spineBone.localRotation *= Quaternion.Euler(currentSpineHunch, 0f, sway);
+        }
+
+        // 2. Qo'rqinchli bosh qiyshayishi, keskin siltanishlar (twitch) va o'yinchiga tikilish:
+        if (headBone != null)
+        {
+            headTwitchTimer -= dt;
+            if (headTwitchTimer <= 0f)
+            {
+                headTwitchTimer = aggressive ? Random.Range(0.75f, 1.9f) : Random.Range(1.6f, 4.2f);
+                headTwitchOffset = Random.Range(-24f, 24f);
+            }
+            headTwitchOffset = Mathf.MoveTowards(headTwitchOffset, 0f, 65f * dt);
+
+            float tiltZ = headTiltBase * (aggressive ? 0.55f : 1.0f) + headTwitchOffset;
+            float pitchX = (roarWindupTimer > 0f) ? -28f : (currentState == MonsterState.Stagger ? -22f : 0f);
+            float yawY = aggressive ? Mathf.Sin(Time.time * 13f + animPhaseOffset) * 4.5f : Mathf.Sin(Time.time * 1.4f + animPhaseOffset) * 9.0f;
+            headBone.localRotation *= Quaternion.Euler(pitchX, yawY, tiltZ);
+        }
+    }
+
+    private void SetupGlowingHorrorEyes()
+    {
+        if (isSeveredHead) return;
+        Shader unlit = IslandAssetRegistry.TryGetShader("Universal Render Pipeline/Unlit")
+                    ?? Shader.Find("Universal Render Pipeline/Unlit")
+                    ?? Shader.Find("Unlit/Color");
+        if (unlit == null) return;
+
+        if (sharedGlowingEyeMat == null)
+        {
+            sharedGlowingEyeMat = new Material(unlit);
+            sharedGlowingEyeMat.color = new Color(2.4f, 0.22f, 0.08f, 1f);
+            if (sharedGlowingEyeMat.HasProperty("_BaseColor"))
+                sharedGlowingEyeMat.SetColor("_BaseColor", new Color(2.4f, 0.22f, 0.08f, 1f));
+        }
+        if (sharedAlphaEyeMat == null)
+        {
+            sharedAlphaEyeMat = new Material(unlit);
+            sharedAlphaEyeMat.color = new Color(3.0f, 0.08f, 0.04f, 1f);
+            if (sharedAlphaEyeMat.HasProperty("_BaseColor"))
+                sharedAlphaEyeMat.SetColor("_BaseColor", new Color(3.0f, 0.08f, 0.04f, 1f));
+        }
+
+        Material chosenEyeMat = (archetype == ZombieArchetype.AlphaBrute) ? sharedAlphaEyeMat : sharedGlowingEyeMat;
+
+        if (eyeRenderer != null)
+        {
+            Material[] ems = eyeRenderer.materials;
+            for (int i = 0; i < ems.Length; i++)
+            {
+                if (ems[i] == null) continue;
+                ems[i].EnableKeyword("_EMISSION");
+                if (ems[i].HasProperty(EmissionColorProp))
+                {
+                    ems[i].SetColor(EmissionColorProp, (archetype == ZombieArchetype.AlphaBrute)
+                        ? new Color(2.6f, 0.14f, 0.06f)
+                        : new Color(1.9f, 0.24f, 0.08f));
+                }
+            }
+            eyeRenderer.materials = ems;
+        }
+
+        // Tumanda va qorong'uda chaqnab ko'rinadigan juft qizil ko'z chiroqlari:
+        if (!isBookHeadModel && headBone != null)
+        {
+            glowingEyeOrbs.Clear();
+            float eyeScale = (archetype == ZombieArchetype.AlphaBrute) ? 0.032f : 0.025f;
+            Vector3[] offsets = { new Vector3(-0.040f, 0.075f, 0.105f), new Vector3(0.040f, 0.075f, 0.105f) };
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                orb.name = i == 0 ? "HorrorEye_L" : "HorrorEye_R";
+                orb.transform.SetParent(headBone, false);
+                orb.transform.localPosition = offsets[i];
+                orb.transform.localScale = Vector3.one * eyeScale;
+                Destroy(orb.GetComponent<Collider>());
+                Renderer r = orb.GetComponent<Renderer>();
+                r.sharedMaterial = chosenEyeMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                glowingEyeOrbs.Add(r);
+            }
+        }
+    }
+
+    private void SetGlowingEyesVisible(bool visible)
+    {
+        for (int i = 0; i < glowingEyeOrbs.Count; i++)
+        {
+            if (glowingEyeOrbs[i] != null) glowingEyeOrbs[i].enabled = visible;
         }
     }
 
@@ -1011,6 +1451,41 @@ public class IslandMonsterAI : MonoBehaviour
     {
         if (hasAppliedBloodMaterials) return;
         hasAppliedBloodMaterials = true;
+
+        if (isBookHeadModel && bodyRenderer != null)
+        {
+            Material b1 = IslandAssetRegistry.Load<Material>("Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_1.mat");
+            Material b2 = IslandAssetRegistry.Load<Material>("Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_2.mat");
+            Material b3 = IslandAssetRegistry.Load<Material>("Assets/BookHeadMonster/URP/Materials/M_BookHeadMonster_withBlood_part_3.mat");
+            Material[] cur = bodyRenderer.materials;
+            if (cur != null && cur.Length >= 3 && b1 != null && b2 != null && b3 != null)
+            {
+                cur[0] = new Material(b1);
+                cur[1] = new Material(b2);
+                cur[2] = new Material(b3);
+                bodyRenderer.materials = cur;
+                return;
+            }
+        }
+
+        // Oddiy zombilarga qonli qoramtir-qizil tus va ho'l yaltirash berish:
+        if (bodyRenderer != null)
+        {
+            Material[] mats = bodyRenderer.materials;
+            Color bloodTint = (archetype == ZombieArchetype.AlphaBrute)
+                ? new Color(0.56f, 0.16f, 0.14f)
+                : new Color(0.72f, 0.36f, 0.32f);
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                Color baseCol = mats[i].HasProperty("_BaseColor") ? mats[i].GetColor("_BaseColor") : mats[i].color;
+                Color tinted = Color.Lerp(baseCol, bloodTint, 0.45f);
+                if (mats[i].HasProperty("_BaseColor")) mats[i].SetColor("_BaseColor", tinted);
+                mats[i].color = tinted;
+                if (mats[i].HasProperty("_Smoothness")) mats[i].SetFloat("_Smoothness", 0.50f);
+            }
+            bodyRenderer.materials = mats;
+        }
     }
 
     void SetRenderersVisible(bool visible)
@@ -1029,6 +1504,7 @@ public class IslandMonsterAI : MonoBehaviour
         if (currentState == MonsterState.Dead) return;
         currentState = MonsterState.Dead;
         currentHealth = 0;
+        SetGlowingEyesVisible(false);
         UpdateApproachVisibilityGlow(999f, false);
 
         TriggerAnimDeath();
@@ -1049,6 +1525,7 @@ public class IslandMonsterAI : MonoBehaviour
     {
         currentState = MonsterState.Dead;
         currentHealth = 0;
+        SetGlowingEyesVisible(false);
         UpdateApproachVisibilityGlow(999f, false);
 
         TriggerAnimDeath();
@@ -1197,6 +1674,7 @@ public class IslandMonsterAI : MonoBehaviour
 
     void OnGUI()
     {
+        if (IslandZombieHorrorZone.IsCinemaHudHidden) return;
         if (!IsActiveAndVisible || currentHealth >= maxHealth) return;
         if (cachedMainCam == null) cachedMainCam = Camera.main;
         if (cachedMainCam == null) return;

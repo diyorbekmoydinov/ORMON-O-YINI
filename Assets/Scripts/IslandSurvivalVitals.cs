@@ -539,6 +539,7 @@ public class IslandSurvivalVitals : MonoBehaviour
 
     void OnGUI()
     {
+        if (IslandZombieHorrorZone.IsCinemaHudHidden) return;
         if (IslandDemoMenuManager.IsMenuOpen || IslandWorldMap.IsMapOpen || HermitBarterShop.IsShopOpen ||
             IslandCargoStorage.IsAnyStorageOpen || IslandMysteryAndFinale.IsReadingNote || IslandBackpackUI.IsBackpackOpen ||
             IslandControlsGuideUI.IsGuideOpen || player == null) return;
@@ -604,13 +605,13 @@ public class IslandSurvivalVitals : MonoBehaviour
         // 2. O'ng-pastki ixcham boshqaruv eslatmasi (faqat kompyuterda):
         if (!isMobileUi && Screen.width >= 960f)
         {
-            Rect hintRect = new Rect(Screen.width - 462f, Screen.height - 46f, 440f, 24f);
+            Rect hintRect = new Rect(Screen.width - 576f, Screen.height - 46f, 554f, 24f);
             GUI.DrawTexture(hintRect, hudHintBgTex);
             GUI.DrawTexture(new Rect(hintRect.x, hintRect.y, hintRect.width, 1f), hudBorderTex);
             GUI.Label(hintRect,
-                Loc.T("[Z] Qurish  |  [M] Xarita  |  [H] Mash'ala  |  [Tab] Sumka  |  [F1] Yordam",
-                      "[Z] Build  |  [M] Map  |  [H] Torch  |  [Tab] Bag  |  [F1] Controls",
-                      "[Z] Строить  |  [M] Карта  |  [H] Факел  |  [Tab] Рюкзак  |  [F1] Помощь"),
+                Loc.T("[M] Xarita  |  [N] Tun  |  [F6] Zombilar Zonasi  |  [F10] Kino Rejimi  |  [F1] Yordam",
+                      "[M] Map  |  [N] Night  |  [F6] Zombie Zone  |  [F10] Cinema Mode  |  [F1] Help",
+                      "[M] Карта  |  [N] Ночь  |  [F6] Зона Зомби  |  [F10] Кино-режим  |  [F1] Помощь"),
                 hintStripStyle);
         }
 

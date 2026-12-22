@@ -5663,6 +5663,8 @@ public class FirstPersonPlayerController : MonoBehaviour
             GUI.color = prevCol;
         }
 
+        if (IslandZombieHorrorZone.IsCinemaHudHidden) return;
+
         // 1. Markaziy nishon nuqtasi (Crosshair):
         float dotSize = 5f;
         Rect dotRect = new Rect((Screen.width - dotSize) * 0.5f, (Screen.height - dotSize) * 0.5f, dotSize, dotSize);

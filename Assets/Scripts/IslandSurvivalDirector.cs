@@ -359,7 +359,7 @@ public class IslandSurvivalDirector : MonoBehaviour
             {
                 nearbyCount++;
             }
-            else if (d > 85f)
+            else if (d > 85f && !m.isCursedZoneResident)
             {
                 farDormant.Add(m);
             }
@@ -448,7 +448,8 @@ public class IslandSurvivalDirector : MonoBehaviour
             "Assets/Zombie/Prefabs/Zombie1.prefab",
             "Assets/Zombie/Prefabs/Zombie2.prefab",
             "Assets/Zombie/Prefabs/Zombie3.prefab",
-            "Assets/prefab/Ready_Zombie_BookHead.prefab"
+            "Assets/prefab/Ready_Zombie_BookHead.prefab",
+            "Assets/BookHeadMonster/URP/Prefabs/BookHeadMonster_withBlood.prefab"
         };
         string path = prefabs[Random.Range(0, prefabs.Length)];
         GameObject pref = IslandAssetRegistry.Load<GameObject>(path);

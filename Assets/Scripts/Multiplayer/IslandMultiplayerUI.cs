@@ -161,7 +161,7 @@ public class IslandMultiplayerUI : MonoBehaviour
 
     private void DrawTopRightStatusPill()
     {
-        if (IslandMobileControls.IsMobileUIActive) return;
+        if (IslandMobileControls.IsMobileUIActive || IslandZombieHorrorZone.IsCinemaHudHidden) return;
 
         var net = IslandMultiplayerManager.Instance;
         var voice = IslandVoiceChat.Instance;

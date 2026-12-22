@@ -104,7 +104,12 @@ public class IslandMobileControls : MonoBehaviour
             return;
         }
         Instance = this;
-        mobileModeEnabled = Application.isMobilePlatform || PlayerPrefs.GetInt("Island_MobilePreviewUI", 0) == 1;
+        // Kompyuterda har doim toza PC boshqaruvi bilan boshlanadi ([F8] faqat vaqtinchalik sinov uchun):
+        if (!Application.isMobilePlatform && PlayerPrefs.HasKey("Island_MobilePreviewUI"))
+        {
+            PlayerPrefs.DeleteKey("Island_MobilePreviewUI");
+        }
+        mobileModeEnabled = Application.isMobilePlatform;
     }
 
     void Start()
@@ -127,11 +132,6 @@ public class IslandMobileControls : MonoBehaviour
     public void SetMobileMode(bool enabled)
     {
         mobileModeEnabled = enabled;
-        if (!Application.isMobilePlatform)
-        {
-            PlayerPrefs.SetInt("Island_MobilePreviewUI", enabled ? 1 : 0);
-            PlayerPrefs.Save();
-        }
         ResetTouchStates();
     }
 
