@@ -81,9 +81,6 @@ public class IslandMonsterAI : MonoBehaviour
     // Tungi yaqinlashish nuri (Qorong'uda zombilar uzoqdan ajralib turishi uchun):
     private Light approachGlowLight;
     private readonly List<Material> glowBodyMats = new List<Material>();
-    private readonly List<Renderer> glowingEyeOrbs = new List<Renderer>();
-    private static Material sharedGlowingEyeMat;
-    private static Material sharedAlphaEyeMat;
     private static readonly int EmissionColorProp = Shader.PropertyToID("_EmissionColor");
     private Camera cachedMainCam;
 
@@ -116,11 +113,6 @@ public class IslandMonsterAI : MonoBehaviour
     private Vector3 staggerKnockDir = Vector3.zero;
     private float attackMomentumTimer = 0f;
 
-    // Protsedural dahshat (bosh titrashi, bukchaygan yirtqich yugurish):
-    private float headTiltBase = 0f;
-    private float headTwitchOffset = 0f;
-    private float headTwitchTimer = 0f;
-    private float currentSpineHunch = 0f;
     private float animPhaseOffset = 0f;
     private bool isBookHeadModel = false;
 
@@ -132,8 +124,6 @@ public class IslandMonsterAI : MonoBehaviour
     private static void ResetMonsterStatics()
     {
         AllActiveMonsters.Clear();
-        sharedGlowingEyeMat = null;
-        sharedAlphaEyeMat = null;
     }
 
     void OnEnable()
@@ -161,8 +151,6 @@ public class IslandMonsterAI : MonoBehaviour
     {
         flankAngleOffset = Random.Range(-55f, 55f);
         animPhaseOffset = Random.Range(0f, 10f);
-        headTiltBase = Random.Range(-22f, 22f);
-        headTwitchTimer = Random.Range(1.4f, 3.8f);
         lungeCooldownTimer = Random.Range(1.8f, 3.6f);
 
         isBookHeadModel = (gameObject.name.IndexOf("BookHead", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -223,12 +211,11 @@ public class IslandMonsterAI : MonoBehaviour
         // Model skelet suyaklarini topish:
         CacheBonesAndRenderers();
 
-        // Qonli dahshatli ko'rinish va tunda/tumanda yonuvchi qizil ko'zlar:
+        // Qonli dahshatli ko'rinish:
         if (archetype == ZombieArchetype.AlphaBrute || isCursedZoneResident)
         {
             ApplyBloodMaterials();
         }
-        SetupGlowingHorrorEyes();
 
         player = FirstPersonPlayerController.Instance ?? FindAnyObjectByType<FirstPersonPlayerController>();
         cachedTerrain = Terrain.activeTerrain ?? FindAnyObjectByType<Terrain>();
@@ -334,6 +321,12 @@ public class IslandMonsterAI : MonoBehaviour
         {
             Avatar av = IslandAssetRegistry.LoadAvatar(targetFbx);
             if (av != null) animator.avatar = av;
+        }
+
+        if (needsController || needsAvatar)
+        {
+            animator.Rebind();
+            animator.Update(0f);
         }
 
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
@@ -540,16 +533,18 @@ public class IslandMonsterAI : MonoBehaviour
             float grav = controller.isGrounded ? -4.5f : -15.0f;
             controller.Move(new Vector3(0f, grav, 0f) * Time.deltaTime);
 
-            // Zombining oyoqlari yer ostiga kirib ketmasligini ta'minlash:
+            // Zombining oyoqlari yer ostiga kirib ketmasligi va havoda muallaq qolmasligini ta'minlash:
             if (cachedTerrain == null) cachedTerrain = Terrain.activeTerrain ?? FindAnyObjectByType<Terrain>();
             if (cachedTerrain != null)
             {
                 float groundY = cachedTerrain.SampleHeight(transform.position) + cachedTerrain.transform.position.y;
-                if (transform.position.y < groundY - 0.35f)
+                if (transform.position.y < groundY - 0.25f || transform.position.y > groundY + 1.4f)
                 {
+                    controller.enabled = false;
                     Vector3 p = transform.position;
                     p.y = groundY + 0.02f;
                     transform.position = p;
+                    controller.enabled = true;
                 }
             }
         }
@@ -1271,7 +1266,6 @@ public class IslandMonsterAI : MonoBehaviour
                 Vector3 away = (player != null) ? (transform.position - player.transform.position) : -transform.forward;
                 away.y = 0f;
                 staggerKnockDir = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
-                headTwitchOffset = Random.Range(-34f, 34f);
                 currentState = MonsterState.Stagger;
             }
             else if (currentState != MonsterState.Chase && currentState != MonsterState.Lunge && currentState != MonsterState.HeadlessFrenzy)
@@ -1289,7 +1283,6 @@ public class IslandMonsterAI : MonoBehaviour
         if (headBone != null) ScaleBoneTree(headBone, Vector3.zero);
         if (eyeRenderer != null) eyeRenderer.enabled = false;
         if (teethRenderer != null) teethRenderer.enabled = false;
-        SetGlowingEyesVisible(false);
 
         IslandGoreSystem.SpawnSeveredHead(hitPoint, -hitNormal);
         IslandGoreSystem.SpawnBloodPuddle(transform.position);
@@ -1330,120 +1323,7 @@ public class IslandMonsterAI : MonoBehaviour
             }
             if (eyeRenderer != null && eyeRenderer.enabled) eyeRenderer.enabled = false;
             if (teethRenderer != null && teethRenderer.enabled) teethRenderer.enabled = false;
-            SetGlowingEyesVisible(false);
             if (headBone != null) ScaleBoneTree(headBone, Vector3.zero);
-            return;
-        }
-
-        if (currentState == MonsterState.Dead || !renderersVisible) return;
-
-        // Protsedural dahshat qatlami (Animator ustiga tabiiy yirtqich harakatlar qo'shiladi):
-        float dt = Time.deltaTime;
-        bool aggressive = (currentState == MonsterState.Chase || currentState == MonsterState.Lunge || currentState == MonsterState.Attack);
-
-        // 1. Bukchaygan yirtqich umurtqa (Feral Sprint Hunch + predator sway):
-        float targetHunch = 0f;
-        if (currentState == MonsterState.Lunge) targetHunch = 24f;
-        else if (currentState == MonsterState.Chase) targetHunch = (archetype == ZombieArchetype.FeralRunner) ? 19f : 12f;
-        else if (currentState == MonsterState.Patrol) targetHunch = 6f;
-        else if (currentState == MonsterState.Stagger) targetHunch = -16f;
-        else if (roarWindupTimer > 0f) targetHunch = -14f;
-
-        currentSpineHunch = Mathf.MoveTowards(currentSpineHunch, targetHunch, 95f * dt);
-        if (spineBone != null && Mathf.Abs(currentSpineHunch) > 0.25f)
-        {
-            float sway = aggressive ? Mathf.Sin(Time.time * 9.5f + animPhaseOffset) * 5.5f : Mathf.Sin(Time.time * 2.2f + animPhaseOffset) * 2.0f;
-            spineBone.localRotation *= Quaternion.Euler(currentSpineHunch, 0f, sway);
-        }
-
-        // 2. Qo'rqinchli bosh qiyshayishi, keskin siltanishlar (twitch) va o'yinchiga tikilish:
-        if (headBone != null)
-        {
-            headTwitchTimer -= dt;
-            if (headTwitchTimer <= 0f)
-            {
-                headTwitchTimer = aggressive ? Random.Range(0.75f, 1.9f) : Random.Range(1.6f, 4.2f);
-                headTwitchOffset = Random.Range(-24f, 24f);
-            }
-            headTwitchOffset = Mathf.MoveTowards(headTwitchOffset, 0f, 65f * dt);
-
-            float tiltZ = headTiltBase * (aggressive ? 0.55f : 1.0f) + headTwitchOffset;
-            float pitchX = (roarWindupTimer > 0f) ? -28f : (currentState == MonsterState.Stagger ? -22f : 0f);
-            float yawY = aggressive ? Mathf.Sin(Time.time * 13f + animPhaseOffset) * 4.5f : Mathf.Sin(Time.time * 1.4f + animPhaseOffset) * 9.0f;
-            headBone.localRotation *= Quaternion.Euler(pitchX, yawY, tiltZ);
-        }
-    }
-
-    private void SetupGlowingHorrorEyes()
-    {
-        if (isSeveredHead) return;
-        Shader unlit = IslandAssetRegistry.TryGetShader("Universal Render Pipeline/Unlit")
-                    ?? Shader.Find("Universal Render Pipeline/Unlit")
-                    ?? Shader.Find("Unlit/Color");
-        if (unlit == null) return;
-
-        if (sharedGlowingEyeMat == null)
-        {
-            sharedGlowingEyeMat = new Material(unlit);
-            sharedGlowingEyeMat.color = new Color(2.4f, 0.22f, 0.08f, 1f);
-            if (sharedGlowingEyeMat.HasProperty("_BaseColor"))
-                sharedGlowingEyeMat.SetColor("_BaseColor", new Color(2.4f, 0.22f, 0.08f, 1f));
-        }
-        if (sharedAlphaEyeMat == null)
-        {
-            sharedAlphaEyeMat = new Material(unlit);
-            sharedAlphaEyeMat.color = new Color(3.0f, 0.08f, 0.04f, 1f);
-            if (sharedAlphaEyeMat.HasProperty("_BaseColor"))
-                sharedAlphaEyeMat.SetColor("_BaseColor", new Color(3.0f, 0.08f, 0.04f, 1f));
-        }
-
-        Material chosenEyeMat = (archetype == ZombieArchetype.AlphaBrute) ? sharedAlphaEyeMat : sharedGlowingEyeMat;
-
-        if (eyeRenderer != null)
-        {
-            Material[] ems = eyeRenderer.materials;
-            for (int i = 0; i < ems.Length; i++)
-            {
-                if (ems[i] == null) continue;
-                ems[i].EnableKeyword("_EMISSION");
-                if (ems[i].HasProperty(EmissionColorProp))
-                {
-                    ems[i].SetColor(EmissionColorProp, (archetype == ZombieArchetype.AlphaBrute)
-                        ? new Color(2.6f, 0.14f, 0.06f)
-                        : new Color(1.9f, 0.24f, 0.08f));
-                }
-            }
-            eyeRenderer.materials = ems;
-        }
-
-        // Tumanda va qorong'uda chaqnab ko'rinadigan juft qizil ko'z chiroqlari:
-        if (!isBookHeadModel && headBone != null)
-        {
-            glowingEyeOrbs.Clear();
-            float eyeScale = (archetype == ZombieArchetype.AlphaBrute) ? 0.032f : 0.025f;
-            Vector3[] offsets = { new Vector3(-0.040f, 0.075f, 0.105f), new Vector3(0.040f, 0.075f, 0.105f) };
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                orb.name = i == 0 ? "HorrorEye_L" : "HorrorEye_R";
-                orb.transform.SetParent(headBone, false);
-                orb.transform.localPosition = offsets[i];
-                orb.transform.localScale = Vector3.one * eyeScale;
-                Destroy(orb.GetComponent<Collider>());
-                Renderer r = orb.GetComponent<Renderer>();
-                r.sharedMaterial = chosenEyeMat;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                glowingEyeOrbs.Add(r);
-            }
-        }
-    }
-
-    private void SetGlowingEyesVisible(bool visible)
-    {
-        for (int i = 0; i < glowingEyeOrbs.Count; i++)
-        {
-            if (glowingEyeOrbs[i] != null) glowingEyeOrbs[i].enabled = visible;
         }
     }
 
@@ -1504,7 +1384,6 @@ public class IslandMonsterAI : MonoBehaviour
         if (currentState == MonsterState.Dead) return;
         currentState = MonsterState.Dead;
         currentHealth = 0;
-        SetGlowingEyesVisible(false);
         UpdateApproachVisibilityGlow(999f, false);
 
         TriggerAnimDeath();
@@ -1525,7 +1404,6 @@ public class IslandMonsterAI : MonoBehaviour
     {
         currentState = MonsterState.Dead;
         currentHealth = 0;
-        SetGlowingEyesVisible(false);
         UpdateApproachVisibilityGlow(999f, false);
 
         TriggerAnimDeath();

@@ -507,8 +507,7 @@ public class IslandZombieHorrorZone : MonoBehaviour
 
     private void SpawnZoneZombiePack(Terrain terrain, int count)
     {
-        string bloodBookHead = "Assets/BookHeadMonster/URP/Prefabs/BookHeadMonster_withBlood.prefab";
-        string readyBookHead = "Assets/prefab/Ready_Zombie_BookHead.prefab";
+        // Faqat sinovdan o'tgan, to'g'ri skeletli va yerda barqaror yuradigan zombi modellari:
         string[] standardZombies =
         {
             "Assets/Zombie/Prefabs/Zombie1.prefab",
@@ -519,45 +518,40 @@ public class IslandZombieHorrorZone : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             IslandMonsterAI.ZombieArchetype role;
-            string prefabPath;
+            string prefabPath = standardZombies[i % standardZombies.Length];
 
             if (i < 2)
             {
                 role = IslandMonsterAI.ZombieArchetype.AlphaBrute;
-                prefabPath = bloodBookHead;
             }
             else if (i < 6)
             {
                 role = IslandMonsterAI.ZombieArchetype.FeralRunner;
-                prefabPath = standardZombies[i % standardZombies.Length];
             }
             else
             {
                 role = IslandMonsterAI.ZombieArchetype.Stalker;
-                prefabPath = (i % 3 == 0) ? readyBookHead : standardZombies[i % standardZombies.Length];
             }
 
             GameObject pref = IslandAssetRegistry.Load<GameObject>(prefabPath);
-            if (pref == null && prefabPath == bloodBookHead)
-                pref = IslandAssetRegistry.Load<GameObject>(readyBookHead);
             if (pref == null)
                 pref = IslandAssetRegistry.Load<GameObject>(standardZombies[0]);
             if (pref == null) continue;
 
-            // Zombilarni kirish darvozasidan bir oz ichkarida tarqatib joylashtirish (dramatik kadr uchun!):
+            // Zombilarni markaziy tosh qurbongohdan va kirish darvozasidan chetda, 100% tekis yerda joylashtirish:
             Vector3 spawnPos = ZoneCenter;
-            for (int attempt = 0; attempt < 18; attempt++)
+            for (int attempt = 0; attempt < 22; attempt++)
             {
                 float rad = (role == IslandMonsterAI.ZombieArchetype.AlphaBrute)
-                    ? Random.Range(6f, 22f)
-                    : Random.Range(14f, ZoneRadius * 0.72f);
+                    ? Random.Range(14f, 26f)
+                    : Random.Range(18f, ZoneRadius * 0.72f);
                 float ang = Random.Range(0f, Mathf.PI * 2f);
                 Vector3 cand = ZoneCenter + new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad);
                 if (Vector3.Distance(cand, EntranceGatePos) < 16f) continue;
 
                 float y = terrain.SampleHeight(cand) + terrain.transform.position.y;
                 if (y < 2.2f) continue;
-                spawnPos = new Vector3(cand.x, y + 0.08f, cand.z);
+                spawnPos = new Vector3(cand.x, y + 0.05f, cand.z);
                 break;
             }
 
